@@ -1,0 +1,3111 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Roomie — Focus Dash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Vazirmatn:wght@400;600;800&family=VT323&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-deep: #121411;
+    --bezel-dark: #181b17;
+    --bezel-mid: #232822;
+    --bezel-light: #31382f;
+    --bezel-rim: #4f584b;
+    --bezel-shadow: #0b0d0a;
+    --lcd-bg: #3e4e37;
+    --lcd-bg-dark: #2c3827;
+    --lcd-border: #171d14;
+    --lcd-text: #d7ebae;
+    --lcd-text-dim: #8ca870;
+    --lcd-accent: #f3c456;
+    --cream: #ebe0c2;
+    --cream-card: #ece3ca;
+    --amber: #e68a3e;
+    --amber-glow: #ffad5c;
+    --red: #d15642;
+    --green-led: #7de04c;
+    --green-led-dim: #283c1f;
+    --cyan-led: #63c5be;
+    --text-main: #e6dec5;
+    --text-muted: #989f8d;
+    --font-ui: 'Vazirmatn', Tahoma, system-ui, sans-serif;
+    --font-lcd: 'VT323', 'Consolas', monospace;
+    --font-pix: 'Silkscreen', 'VT323', monospace;
+  }
+
+  html[lang="en"] {
+    --font-ui: 'VT323', 'Consolas', monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  input, textarea {
+    user-select: text;
+  }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--text-main);
+    font-family: var(--font-ui);
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-image:
+      radial-gradient(circle at 50% 30%, #242921 0%, #10120f 75%);
+  }
+
+  /* Main App Frame */
+  .app-shell {
+    width: 100%;
+    height: 100%;
+    max-width: 1200px;
+    max-height: 820px;
+    display: flex;
+    flex-direction: column;
+    background: var(--bezel-dark);
+    border: 2px solid var(--bezel-rim);
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,0.08),
+      0 18px 50px rgba(0,0,0,0.75);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Top Custom Titlebar */
+  .titlebar {
+    height: 36px;
+    min-height: 36px;
+    background: linear-gradient(180deg, #252a23 0%, #181c17 100%);
+    border-bottom: 2px solid #0e100d;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    gap: 8px;
+    -webkit-app-region: drag;
+    z-index: 40;
+  }
+
+  .titlebar button, .titlebar .no-drag {
+    -webkit-app-region: no-drag;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    font-size: 14px;
+    color: var(--cream);
+  }
+  html[lang="en"] .brand {
+    font-family: var(--font-pix);
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  .brand-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--green-led);
+    box-shadow: 0 0 6px var(--green-led);
+    display: inline-block;
+  }
+  .brand-dot.paused {
+    background: var(--amber);
+    box-shadow: 0 0 6px var(--amber);
+  }
+  .brand-dot.idle {
+    background: #6b7464;
+    box-shadow: none;
+  }
+
+  .titlebar-controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .tb-btn {
+    background: #232821;
+    color: var(--cream);
+    border: 1px solid #3f483b;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 1px 0 #0a0c09;
+    padding: 3px 8px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.1s, transform 0.05s;
+  }
+  html[lang="en"] .tb-btn {
+    font-size: 14px;
+    letter-spacing: 0.4px;
+  }
+  .tb-btn:hover {
+    background: #2f362c;
+    border-color: #606c59;
+  }
+  .tb-btn:active {
+    transform: translateY(1px);
+  }
+  .tb-btn.active {
+    background: #425438;
+    border-color: var(--green-led);
+    color: var(--lcd-text);
+  }
+  .tb-btn.win-close:hover {
+    background: #7c3024;
+    border-color: var(--red);
+  }
+  .tb-btn.icon-only {
+    width: 26px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .win-sep {
+    width: 1px;
+    height: 16px;
+    background: #363e33;
+    margin: 0 2px;
+  }
+
+  /* Upper Pixel Scene Viewport */
+  .viewport {
+    position: relative;
+    flex: 1;
+    min-height: 240px;
+    background: #283126;
+    overflow: hidden;
+    border-bottom: 4px solid #0e100d;
+  }
+
+  #sceneCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* Subtle CRT Scanline Overlay */
+  .viewport::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0,0,0,0.06) 0px,
+      rgba(0,0,0,0.06) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    z-index: 5;
+  }
+
+  /* Top Rearview-Mirror LCD Banner (from images.jpg) */
+  .top-lcd-wrap {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(92%, 520px);
+    pointer-events: none;
+  }
+
+  .top-lcd-bezel {
+    pointer-events: auto;
+    width: 100%;
+    background: #171a16;
+    border: 3px solid #0c0e0b;
+    border-bottom-width: 5px;
+    border-radius: 10px 10px 6px 6px;
+    padding: 5px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.55), inset 0 1px 0 #3f483b;
+  }
+
+  .top-lcd-screen {
+    background: linear-gradient(180deg, #43553a 0%, #36452f 100%);
+    border: 2px solid #1b2217;
+    border-radius: 4px;
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.4);
+  }
+
+  .top-lcd-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .lcd-kicker {
+    font-size: 11px;
+    color: var(--lcd-text-dim);
+    font-weight: 700;
+    letter-spacing: 0.6px;
+  }
+  html[lang="en"] .lcd-kicker {
+    font-family: var(--font-pix);
+    font-size: 9px;
+  }
+
+  .lcd-msg {
+    font-size: 13px;
+    color: var(--lcd-text);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  html[lang="en"] .lcd-msg {
+    font-family: var(--font-lcd);
+    font-size: 18px;
+  }
+  .lcd-msg.warn {
+    color: #ffd36a;
+  }
+
+  .dump-trigger-btn {
+    background: #232c1f;
+    color: var(--cream);
+    border: 2px solid #88a866;
+    padding: 4px 10px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 2px 0 #11160f;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform 0.06s, background 0.1s;
+  }
+  html[lang="en"] .dump-trigger-btn {
+    font-family: var(--font-pix);
+    font-size: 10px;
+  }
+  .dump-trigger-btn:hover {
+    background: #33432b;
+    border-color: var(--green-led);
+  }
+  .dump-trigger-btn:active {
+    transform: translateY(1px);
+  }
+
+  /* Hanging Polaroid Brain-Dump Cards with Wire Binder Clips */
+  .hanging-cards-bar {
+    pointer-events: auto;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 10px;
+    margin-top: -2px;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    padding: 0 6px;
+  }
+
+  .polaroid-slot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform-origin: top center;
+    animation: clipSway 4.8s ease-in-out infinite;
+  }
+  .polaroid-slot:nth-child(2) { animation-delay: -1.3s; animation-duration: 5.4s; }
+  .polaroid-slot:nth-child(3) { animation-delay: -2.7s; animation-duration: 4.5s; }
+  .polaroid-slot:nth-child(4) { animation-delay: -0.6s; animation-duration: 5.8s; }
+
+  @keyframes clipSway {
+    0%, 100% { transform: rotate(-1.2deg); }
+    50% { transform: rotate(1.2deg); }
+  }
+
+  .binder-clip {
+    width: 24px;
+    height: 16px;
+    margin-bottom: -4px;
+    z-index: 2;
+    filter: drop-shadow(0 2px 1px rgba(0,0,0,0.45));
+  }
+
+  .polaroid-card {
+    width: 112px;
+    background: var(--cream-card);
+    border: 2px solid #1b1e19;
+    padding: 3px 4px 5px;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.5);
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s;
+    position: relative;
+  }
+  .polaroid-card:hover {
+    transform: translateY(3px) scale(1.04);
+    box-shadow: 0 8px 14px rgba(0,0,0,0.65);
+    z-index: 20;
+  }
+
+  .card-tag-bar {
+    height: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    color: #161814;
+    border: 1px solid rgba(0,0,0,0.4);
+    margin-bottom: 3px;
+    cursor: pointer;
+  }
+  html[lang="en"] .card-tag-bar {
+    font-family: var(--font-pix);
+    font-size: 8px;
+  }
+  .card-tag-bar.urgent { background: #e87a42; }
+  .card-tag-bar.later  { background: #e8c352; }
+  .card-tag-bar.idea   { background: #98db5c; }
+
+  .card-body {
+    background: #1f231d;
+    color: #efe7cf;
+    padding: 4px;
+    min-height: 36px;
+    max-height: 44px;
+    font-size: 11px;
+    line-height: 1.25;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    word-break: break-word;
+  }
+  html[lang="en"] .card-body {
+    font-family: var(--font-lcd);
+    font-size: 14px;
+    line-height: 1.05;
+  }
+
+  .more-cards-pill {
+    margin-top: 12px;
+    background: rgba(24, 28, 22, 0.92);
+    border: 2px solid #596550;
+    color: var(--lcd-text);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    cursor: pointer;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.45);
+  }
+  html[lang="en"] .more-cards-pill {
+    font-family: var(--font-pix);
+    font-size: 9px;
+  }
+
+  /* Bottom Analog Dashboard Bezel */
+  .dashboard {
+    background: linear-gradient(180deg, #272c25 0%, #171a16 14%, #131612 100%);
+    border-top: 2px solid #566050;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1.05fr 1.55fr 0.72fr 1.15fr;
+    gap: 10px;
+    align-items: stretch;
+    box-shadow: inset 0 4px 10px rgba(0,0,0,0.5);
+    z-index: 20;
+    position: relative;
+  }
+
+  .dash-module {
+    background: #141713;
+    border: 2px solid #384035;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.65), 0 1px 0 rgba(255,255,255,0.06);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    min-width: 0;
+  }
+
+  .module-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: #9ba593;
+    letter-spacing: 0.8px;
+    text-align: center;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  html[lang="en"] .module-label {
+    font-family: var(--font-pix);
+    font-size: 8px;
+  }
+  .module-label::before, .module-label::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #3a4236;
+  }
+
+  /* Left Module: Energy Bar, Status LEDs, Digital Readout */
+  .energy-bar {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 2px;
+    background: #0b0e0a;
+    border: 1px solid #31382e;
+    padding: 3px;
+    margin-bottom: 6px;
+  }
+  .energy-seg {
+    height: 16px;
+    background: var(--green-led-dim);
+    border: 1px solid #131b10;
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  .energy-seg.on {
+    background: linear-gradient(180deg, #9ef26e 0%, #64c43b 100%);
+    box-shadow: 0 0 5px rgba(125,224,76,0.55);
+  }
+  .energy-seg.warn {
+    background: linear-gradient(180deg, #ffbd66 0%, #d87a2e 100%);
+    box-shadow: 0 0 5px rgba(230,138,62,0.55);
+  }
+
+  .status-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .status-tile {
+    flex: 1;
+    background: #1c201b;
+    border: 1px solid #2e352b;
+    padding: 3px 2px;
+    text-align: center;
+    font-size: 10px;
+    color: #5c6557;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .status-tile.lit-green { border-color: var(--green-led); color: var(--green-led); background: #1c2a17; }
+  .status-tile.lit-amber { border-color: var(--amber); color: var(--amber-glow); background: #2c2115; }
+  .status-tile.lit-cyan  { border-color: var(--cyan-led); color: var(--cyan-led); background: #152928; }
+  .status-tile.lit-red   { border-color: var(--red); color: #ff8e7a; background: #2e1815; }
+
+  .odometer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #0d100c;
+    border: 1px solid #2e352b;
+    padding: 4px 8px;
+    gap: 8px;
+  }
+  .odo-item {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+  .odo-val {
+    font-family: var(--font-lcd);
+    font-size: 24px;
+    line-height: 1;
+    color: var(--cream);
+    letter-spacing: 1px;
+    text-shadow: 0 0 6px rgba(235,224,194,0.28);
+  }
+  .odo-lbl {
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  /* Center Module: Focus Timer LCD & Controls */
+  .timer-lcd {
+    background: linear-gradient(180deg, #425339 0%, #34432d 100%);
+    border: 2px solid #161d13;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.45);
+    margin-bottom: 6px;
+  }
+  .timer-digits {
+    font-family: var(--font-lcd);
+    font-size: 46px;
+    line-height: 0.92;
+    color: #e4f4be;
+    letter-spacing: 2px;
+    text-shadow: 0 0 8px rgba(180,224,120,0.35);
+    direction: ltr;
+  }
+  .timer-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    font-size: 11px;
+    color: var(--lcd-text);
+  }
+  html[dir="rtl"] .timer-meta {
+    align-items: flex-start;
+  }
+  .distraction-chip {
+    background: #232d1f;
+    border: 1px solid #596f49;
+    padding: 1px 6px;
+    font-size: 10px;
+    color: var(--lcd-text-dim);
+  }
+  .distraction-chip.alert {
+    border-color: var(--amber);
+    color: #ffd078;
+    background: #362515;
+  }
+
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    margin-bottom: 6px;
+  }
+  .preset-btn {
+    background: #20251e;
+    border: 1px solid #3c4438;
+    color: #b7c0ad;
+    padding: 3px 0;
+    font-family: var(--font-lcd);
+    font-size: 16px;
+    cursor: pointer;
+    box-shadow: 0 1px 0 #090b08;
+  }
+  .preset-btn:hover { background: #2c3329; }
+  .preset-btn.active {
+    background: #3b4b33;
+    border-color: var(--green-led);
+    color: var(--lcd-text);
+  }
+
+  .timer-actions {
+    display: flex;
+    gap: 5px;
+  }
+  .hw-btn {
+    flex: 1;
+    background: linear-gradient(180deg, #32392e 0%, #222720 100%);
+    border: 2px solid #4d5747;
+    box-shadow: 0 2px 0 #0b0d0a, inset 0 1px 0 rgba(255,255,255,0.1);
+    color: var(--cream);
+    padding: 5px 6px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  html[lang="en"] .hw-btn {
+    font-family: var(--font-pix);
+    font-size: 10px;
+  }
+  .hw-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #0b0d0a; }
+  .hw-btn.primary {
+    background: linear-gradient(180deg, #567342 0%, #3a502c 100%);
+    border-color: #8cc962;
+    color: #f1f7df;
+    flex: 1.5;
+  }
+  .hw-btn.primary.running {
+    background: linear-gradient(180deg, #a65c2e 0%, #7d411d 100%);
+    border-color: #f2a154;
+  }
+
+  /* Mini Recessed Props Shelf (just like the dashboard glovebox in images.jpg) */
+  .shelf-tray {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: #0d100c;
+    border: 2px inset #262c24;
+    padding: 6px;
+    flex: 1;
+    align-content: center;
+    cursor: pointer;
+  }
+  .shelf-item {
+    background: #1c201a;
+    border: 1px solid #30372d;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    position: relative;
+    filter: grayscale(1) brightness(0.45);
+    transition: transform 0.1s, filter 0.15s;
+  }
+  .shelf-item.unlocked {
+    filter: none;
+    background: #283024;
+    border-color: #6b7f5a;
+  }
+  .shelf-item:hover {
+    transform: scale(1.08);
+    border-color: var(--amber);
+  }
+  .shelf-hint {
+    font-size: 10px;
+    color: var(--amber-glow);
+    text-align: center;
+    margin-top: 4px;
+    cursor: pointer;
+  }
+
+  /* Right Module: Analog Amber Gauge + Ambient Audio */
+  .gauge-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: #0e110d;
+    border: 1px solid #2e362b;
+    padding: 4px 6px;
+    margin-bottom: 6px;
+  }
+  #gaugeCanvas {
+    width: 112px;
+    height: 60px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    display: block;
+  }
+  .gauge-stats {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    flex: 1;
+  }
+  .gauge-pct {
+    font-family: var(--font-lcd);
+    font-size: 22px;
+    color: var(--amber-glow);
+    line-height: 1;
+  }
+  .mood-pills {
+    display: flex;
+    gap: 2px;
+  }
+  .mood-dot {
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1d221b;
+    border: 1px solid #394235;
+    cursor: pointer;
+    color: #9ba593;
+  }
+  .mood-dot.active {
+    border-color: var(--cyan-led);
+    background: #1c312e;
+    color: #dff7f5;
+  }
+
+  .audio-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+    margin-bottom: 5px;
+  }
+  .audio-btn {
+    background: #1d211c;
+    border: 1px solid #3a4236;
+    color: #a6b09d;
+    padding: 3px 2px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+  }
+  html[lang="en"] .audio-btn {
+    font-family: var(--font-pix);
+    font-size: 7px;
+  }
+  .audio-btn.active {
+    background: #2f3f38;
+    border-color: var(--cyan-led);
+    color: #e2fbf9;
+    box-shadow: 0 0 5px rgba(99,197,190,0.35);
+  }
+  .audio-btn.mute.active {
+    background: #362220;
+    border-color: var(--red);
+    color: #ffd0c8;
+  }
+
+  .vol-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+  .vol-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--amber);
+    height: 4px;
+    cursor: pointer;
+  }
+
+  /* Modals & Drawers */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 12, 9, 0.72);
+    z-index: 80;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+
+  .modal-box {
+    width: min(94vw, 480px);
+    background: #1c201a;
+    border: 3px solid #596551;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.08);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 82vh;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #353e31;
+    padding-bottom: 6px;
+  }
+  .modal-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--cream);
+  }
+  html[lang="en"] .modal-title {
+    font-family: var(--font-pix);
+    font-size: 12px;
+  }
+
+  .dump-input-area {
+    width: 100%;
+    background: #0f120e;
+    border: 2px solid #4d5945;
+    color: var(--cream);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    padding: 8px 10px;
+    resize: vertical;
+    min-height: 76px;
+    outline: none;
+  }
+  .dump-input-area:focus {
+    border-color: var(--green-led);
+  }
+
+  .cat-selector {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .cat-pill {
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    border: 1px solid #444d3e;
+    background: #232820;
+    color: var(--cream);
+    cursor: pointer;
+  }
+  .cat-pill.active.auto   { border-color: var(--cyan-led); background: #1e3331; }
+  .cat-pill.active.urgent { border-color: #e87a42; background: #4d2917; }
+  .cat-pill.active.later  { border-color: #e8c352; background: #4a3f19; }
+  .cat-pill.active.idea   { border-color: #98db5c; background: #2c431b; }
+
+  .detected-hint {
+    font-size: 11px;
+    color: var(--lcd-text-dim);
+  }
+
+  /* Review Drawer List */
+  .review-tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .review-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 320px;
+    padding-right: 2px;
+  }
+  .review-item {
+    background: #141712;
+    border: 1px solid #353e31;
+    padding: 7px 8px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .review-item.done .review-text {
+    text-decoration: line-through;
+    color: #7c8575;
+  }
+  .review-text {
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--cream);
+    word-break: break-word;
+  }
+  .review-badge {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 6px;
+    color: #161814;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .review-badge.urgent { background: #e87a42; }
+  .review-badge.later  { background: #e8c352; }
+  .review-badge.idea   { background: #98db5c; }
+  .mini-act {
+    background: #242a21;
+    border: 1px solid #3e4839;
+    color: #cfd6c5;
+    font-size: 11px;
+    padding: 2px 6px;
+    cursor: pointer;
+  }
+  .mini-act:hover { border-color: var(--amber); }
+
+  /* Shop Grid */
+  .shop-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 7px;
+    overflow-y: auto;
+    max-height: 340px;
+  }
+  .shop-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #141712;
+    border: 1px solid #364032;
+    padding: 8px 10px;
+  }
+  .shop-icon {
+    width: 40px;
+    height: 40px;
+    background: #232920;
+    border: 1px solid #485442;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+  }
+  .shop-info { flex: 1; }
+  .shop-name { font-size: 13px; font-weight: 700; color: var(--cream); }
+  .shop-desc { font-size: 11px; color: var(--text-muted); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #22291f;
+    border: 2px solid var(--green-led);
+    color: var(--lcd-text);
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    z-index: 120;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Compact / Mini Mode responsive */
+  @media (max-width: 760px) {
+    .dashboard {
+      grid-template-columns: 1fr 1fr;
+      padding: 6px;
+      gap: 6px;
+    }
+    .shelf-module { display: none; }
+    .polaroid-card { width: 88px; }
+    .timer-digits { font-size: 36px; }
+    #gaugeCanvas { width: 92px; height: 50px; }
+    .hanging-cards-bar { gap: 5px; }
+  }
+  @media (max-height: 430px) {
+    .hanging-cards-bar { display: none; }
+    .dashboard {
+      grid-template-columns: 1.2fr 1fr;
+      padding: 5px 8px;
+      gap: 6px;
+    }
+    .left-module, .shelf-module { display: none; }
+    .module-label { display: none; }
+    .preset-row { margin-bottom: 3px; }
+    .timer-lcd { padding: 3px 8px; margin-bottom: 4px; }
+    .timer-digits { font-size: 32px; }
+    .gauge-wrap { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Top Frameless Window Titlebar -->
+  <header class="titlebar">
+    <div class="brand">
+      <span id="statusDot" class="brand-dot idle"></span>
+      <span id="appTitle">ROOMIE • FOCUS DASH</span>
+    </div>
+    <div class="titlebar-controls no-drag">
+      <button id="langBtn" class="tb-btn" title="Language / زبان">EN / FA</button>
+      <button id="pinBtn" class="tb-btn icon-only" title="Always on Top / همیشه روی صفحه">📌</button>
+      <button id="miniBtn" class="tb-btn icon-only" title="Mini Mode / حالت مینی">⧉</button>
+      <div class="win-sep"></div>
+      <button id="minBtn" class="tb-btn icon-only" title="Minimize">─</button>
+      <button id="maxBtn" class="tb-btn icon-only" title="Maximize">□</button>
+      <button id="closeBtn" class="tb-btn icon-only win-close" title="Close">✕</button>
+    </div>
+  </header>
+
+  <!-- Upper Pixel-Art Scene Viewport -->
+  <main class="viewport">
+    <canvas id="sceneCanvas" width="512" height="232"></canvas>
+
+    <!-- Rearview-Mirror LCD Banner + Hanging Polaroid Brain-Dump Cards -->
+    <div class="top-lcd-wrap">
+      <div class="top-lcd-bezel">
+        <div class="top-lcd-screen">
+          <div class="top-lcd-text">
+            <span id="lcdKicker" class="lcd-kicker">ROOM STATUS</span>
+            <span id="lcdMsg" class="lcd-msg">Ready for a deep focus run... (Space: Brain Dump)</span>
+          </div>
+          <button id="openDumpBtn" class="dump-trigger-btn">
+            <span>＋</span>
+            <span id="dumpBtnLabel">BRAIN DUMP</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="hangingBar" class="hanging-cards-bar"></div>
+    </div>
+  </main>
+
+  <!-- Bottom Tactile Analog Dashboard Bezel -->
+  <section class="dashboard">
+    <!-- Left Panel: Energy Bar, Status LEDs, Digital Coins & Streak -->
+    <div class="dash-module left-module">
+      <div id="lblEnergy" class="module-label">ENERGY</div>
+      <div id="energyBar" class="energy-bar"></div>
+
+      <div class="status-row">
+        <div id="ledFocus" class="status-tile">● <span id="ledFocusTxt">FOCUS</span></div>
+        <div id="ledAudio" class="status-tile">♪ <span id="ledAudioTxt">AUDIO</span></div>
+        <div id="ledPin" class="status-tile">▲ <span id="ledPinTxt">PIN</span></div>
+        <div id="ledWarn" class="status-tile">! <span id="ledWarnTxt">DRIFT</span></div>
+      </div>
+
+      <div class="odometer-row">
+        <div class="odo-item">
+          <span id="coinVal" class="odo-val">40</span>
+          <span id="coinLbl" class="odo-lbl">COINS</span>
+        </div>
+        <div class="odo-item">
+          <span id="streakVal" class="odo-val">0</span>
+          <span id="streakLbl" class="odo-lbl">RUNS</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Panel: Focus Timer LCD & Tactile Controls -->
+    <div class="dash-module center-module">
+      <div id="lblTimer" class="module-label">FOCUS TIMER</div>
+      <div class="timer-lcd">
+        <div id="timerDisplay" class="timer-digits">25:00</div>
+        <div class="timer-meta">
+          <span id="sessionStateLbl">STANDBY</span>
+          <span id="distractionChip" class="distraction-chip">DRIFT: 0</span>
+        </div>
+      </div>
+
+      <div class="preset-row">
+        <button class="preset-btn" data-min="15">15m</button>
+        <button class="preset-btn active" data-min="25">25m</button>
+        <button class="preset-btn" data-min="45">45m</button>
+        <button class="preset-btn" data-min="60">60m</button>
+      </div>
+
+      <div class="timer-actions">
+        <button id="startPauseBtn" class="hw-btn primary">START</button>
+        <button id="resetBtn" class="hw-btn">RESET</button>
+        <button id="reviewBtn" class="hw-btn">CARDS (<span id="cardCountBadge">0</span>)</button>
+      </div>
+    </div>
+
+    <!-- Mini Recessed Shelf for Unlockable Desk Props -->
+    <div class="dash-module shelf-module">
+      <div id="lblShelf" class="module-label">DESK SHELF</div>
+      <div id="shelfTray" class="shelf-tray" title="Shop / فروشگاه"></div>
+      <div id="shelfHint" class="shelf-hint">OPEN SHOP</div>
+    </div>
+
+    <!-- Right Panel: Analog Amber Gauge, Mood Toggle & Procedural Ambient Audio -->
+    <div class="dash-module right-module">
+      <div id="lblGauge" class="module-label">GAUGE & AUDIO</div>
+      <div class="gauge-wrap">
+        <canvas id="gaugeCanvas" width="112" height="60"></canvas>
+        <div class="gauge-stats">
+          <span id="gaugePct" class="gauge-pct">0%</span>
+          <div class="mood-pills">
+            <button class="mood-dot" data-mood="day" title="Day / روز">☀</button>
+            <button class="mood-dot" data-mood="rainy" title="Rain / باران">🌧</button>
+            <button class="mood-dot" data-mood="night" title="Night / شب">☾</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="audio-grid">
+        <button class="audio-btn" data-sound="rain">RAIN</button>
+        <button class="audio-btn" data-sound="night">CAFE</button>
+        <button class="audio-btn" data-sound="brown">NOISE</button>
+        <button class="audio-btn mute active" data-sound="mute">MUTE</button>
+      </div>
+
+      <div class="vol-row">
+        <span id="lblVol">VOL</span>
+        <input id="volSlider" type="range" min="0" max="1" step="0.02" value="0.45" />
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Brain Dump Modal -->
+<div id="dumpModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span id="dumpModalTitle" class="modal-title">تخلیه سریع ذهن (Brain Dump)</span>
+      <button class="mini-act" data-close="dumpModal">✕</button>
+    </div>
+    <textarea id="dumpInput" class="dump-input-area" placeholder="هر فکری که حواست رو پرت کرد بنویس و Enter بزن..."></textarea>
+    <div class="cat-selector">
+      <button class="cat-pill active auto" data-cat="auto" id="catAutoBtn">تشخیص خودکار</button>
+      <button class="cat-pill urgent" data-cat="urgent" id="catUrgentBtn">فوری</button>
+      <button class="cat-pill later" data-cat="later" id="catLaterBtn">بعداً</button>
+      <button class="cat-pill idea" data-cat="idea" id="catIdeaBtn">ایده</button>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <span id="detectedHint" class="detected-hint">دسته پیشنهادی: بعداً</span>
+      <button id="saveDumpBtn" class="hw-btn primary" style="flex:0 0 auto; padding:6px 16px;">آویزان کردن کارت</button>
+    </div>
+  </div>
+</div>
+
+<!-- Review Drawer Modal -->
+<div id="reviewModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span id="reviewModalTitle" class="modal-title">مرور کارت‌های آویزان</span>
+      <button class="mini-act" data-close="reviewModal">✕</button>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+      <div class="review-tabs">
+        <button class="cat-pill active auto" data-filter="active" id="fltActive">فعال</button>
+        <button class="cat-pill" data-filter="archived" id="fltArchived">آرشیو</button>
+      </div>
+      <div style="display:flex; gap:5px;">
+        <button id="copyAllBtn" class="mini-act">کپی همه</button>
+        <button id="clearDoneBtn" class="mini-act">آرشیو تیک‌خورده‌ها</button>
+      </div>
+    </div>
+    <div id="reviewList" class="review-list"></div>
+  </div>
+</div>
+
+<!-- Shop / Props Modal -->
+<div id="shopModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span id="shopModalTitle" class="modal-title">وسایل قابل باز کردن روی میز</span>
+      <span id="shopCoinsBadge" style="color:var(--amber-glow); font-weight:700; font-size:13px;">🪙 40</span>
+      <button class="mini-act" data-close="shopModal">✕</button>
+    </div>
+    <div id="shopGrid" class="shop-grid"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  // ─── I18N DICTIONARY ──────────────────────────────────────────────
+  const I18N = {
+    fa: {
+      appTitle: 'ROOMIE • هم‌اتاقی تمرکز',
+      lcdKicker: 'وضعیت اتاق',
+      lcdIdle: 'آماده برای یک جلسه تمرکز عمیق... (Space: تخلیه ذهن)',
+      lcdFocus: 'آفرین! حواست روی کاره، منم کنارت می‌خونم.',
+      lcdPaused: 'استراحت کوتاه. هر وقت آماده بودی برگرد!',
+      lcdDone: 'ایول! جلسه کامل شد — +25 سکه گرفتی!',
+      lcdWarn: (n) => `هشدار ملایم: از پنجره رفتی بیرون (${n} بار). برگرد توی فلو!`,
+      dumpBtn: 'تخلیه ذهن',
+      energy: 'انرژی تمرکز',
+      ledFocus: 'تمرکز',
+      ledAudio: 'صدا',
+      ledPin: 'سنجاق',
+      ledWarn: 'حواس',
+      coins: 'سکه',
+      streak: 'جلسه',
+      timer: 'تایمر تمرکز',
+      stateIdle: 'آماده',
+      stateRunning: 'در حال تمرکز',
+      statePaused: 'مکث',
+      stateDone: 'تکمیل شد!',
+      distractions: (n) => `حواس‌پرتی: ${n}`,
+      start: 'شروع',
+      pause: 'مکث',
+      resume: 'ادامه',
+      reset: 'ریست',
+      cards: 'کارت‌ها',
+      shelf: 'قفسه میز',
+      shelfHint: 'فروشگاه وسایل',
+      gauge: 'پیشرفت و صدا',
+      rain: 'باران',
+      night: 'شب/کافه',
+      brown: 'نویز',
+      mute: 'بی‌صدا',
+      vol: 'ولوم',
+      dumpTitle: 'تخلیه سریع ذهن (Brain Dump)',
+      dumpPlaceholder: 'هر فکری که حواست رو پرت کرد بنویس و Enter بزن...',
+      catAuto: 'تشخیص خودکار',
+      catUrgent: 'فوری',
+      catLater: 'بعداً',
+      catIdea: 'ایده',
+      detected: (c) => `دسته پیشنهادی: ${c}`,
+      saveDump: 'آویزان کردن کارت',
+      reviewTitle: 'مرور کارت‌های آویزان',
+      fltActive: 'فعال',
+      fltArchived: 'آرشیو',
+      copyAll: 'کپی همه',
+      archiveDone: 'آرشیو تیک‌خورده‌ها',
+      emptyList: 'هنوز کارتی اینجا نیست.',
+      copy: 'کپی',
+      archive: 'آرشیو',
+      restore: 'بازگردانی',
+      del: 'حذف',
+      copiedToast: 'کپی شد!',
+      savedToast: 'کارت بالای میز آویزان شد!',
+      shopTitle: 'وسایل قابل باز کردن روی میز',
+      buy: 'باز کردن',
+      equipped: 'روی میز',
+      equip: 'گذاشتن',
+      hide: 'برداشتن',
+      noCoins: 'سکه کافی نداری! یک جلسه تمرکز کامل کن.',
+      unlockedToast: 'وسیله جدید روی میز باز شد!',
+      pinBrowserNote: 'حالت سنجاق در نسخه دسکتاپ Electron فعال است.',
+      sessionDoneNotifTitle: 'Roomie — جلسه تمرکز تموم شد!',
+      sessionDoneNotifBody: 'عالی بود! یه استراحت کوتاه بکن و کارت‌های Brain-Dump رو مرور کن.',
+      props: {
+        plant: { name: 'گلدان سبز', desc: 'یک گلدان دنج کنار پنجره' },
+        mug:   { name: 'ماگ قهوه گرم', desc: 'با بخار پیکسل‌آرت زنده' },
+        radio: { name: 'رادیو کاست رترو', desc: 'چرخان موقع پخش صدا' },
+        cat:   { name: 'عروسک گربه', desc: 'گربه خوابالو کنار میز' },
+        lamp:  { name: 'ارتقای چراغ مطالعه', desc: 'نور کهربایی دوتایی + ریسه نور' }
+      }
+    },
+    en: {
+      appTitle: 'ROOMIE • FOCUS DASH',
+      lcdKicker: 'ROOM STATUS',
+      lcdIdle: 'Ready for a deep focus run... (Space: Brain Dump)',
+      lcdFocus: 'Locked in. I will study right here beside you.',
+      lcdPaused: 'Short breather. Jump back in whenever ready.',
+      lcdDone: 'Session complete! +25 Focus Coins earned!',
+      lcdWarn: (n) => `Soft nudge: switched away (${n}x). Ease back in!`,
+      dumpBtn: 'BRAIN DUMP',
+      energy: 'ENERGY',
+      ledFocus: 'FOCUS',
+      ledAudio: 'AUDIO',
+      ledPin: 'PIN',
+      ledWarn: 'DRIFT',
+      coins: 'COINS',
+      streak: 'RUNS',
+      timer: 'FOCUS TIMER',
+      stateIdle: 'STANDBY',
+      stateRunning: 'FOCUSING',
+      statePaused: 'PAUSED',
+      stateDone: 'DONE!',
+      distractions: (n) => `DRIFT: ${n}`,
+      start: 'START',
+      pause: 'PAUSE',
+      resume: 'RESUME',
+      reset: 'RESET',
+      cards: 'CARDS',
+      shelf: 'DESK SHELF',
+      shelfHint: 'OPEN SHOP',
+      gauge: 'GAUGE & AUDIO',
+      rain: 'RAIN',
+      night: 'CAFE',
+      brown: 'NOISE',
+      mute: 'MUTE',
+      vol: 'VOL',
+      dumpTitle: 'QUICK BRAIN DUMP',
+      dumpPlaceholder: 'Capture a distracting thought and hit Enter...',
+      catAuto: 'AUTO TAG',
+      catUrgent: 'URGENT',
+      catLater: 'LATER',
+      catIdea: 'IDEA',
+      detected: (c) => `Auto-sorted: ${c}`,
+      saveDump: 'CLIP CARD',
+      reviewTitle: 'THOUGHT REVIEW DRAWER',
+      fltActive: 'ACTIVE',
+      fltArchived: 'ARCHIVED',
+      copyAll: 'COPY ALL',
+      archiveDone: 'ARCHIVE DONE',
+      emptyList: 'No cards clipped here yet.',
+      copy: 'COPY',
+      archive: 'ARCH',
+      restore: 'RESTORE',
+      del: 'DEL',
+      copiedToast: 'Copied to clipboard!',
+      savedToast: 'Card clipped to the dashboard!',
+      shopTitle: 'UNLOCKABLE DESK PROPS',
+      buy: 'UNLOCK',
+      equipped: 'ON DESK',
+      equip: 'SHOW',
+      hide: 'HIDE',
+      noCoins: 'Not enough coins! Finish a focus session.',
+      unlockedToast: 'New desk prop unlocked!',
+      pinBrowserNote: 'Always-on-top pinning works in the Electron desktop app.',
+      sessionDoneNotifTitle: 'Roomie — Focus session complete!',
+      sessionDoneNotifBody: 'Nice run! Take a short break and review your Brain-Dump cards.',
+      props: {
+        plant: { name: 'Potted Plant', desc: 'Cozy sage sprout on the desk edge' },
+        mug:   { name: 'Warm Coffee Mug', desc: 'With rising animated pixel steam' },
+        radio: { name: 'Cassette Radio', desc: 'Reels spin while audio plays' },
+        cat:   { name: 'Cat Plushie', desc: 'Sleepy pixel cat curled by the desk' },
+        lamp:  { name: 'Brass Lamp Upgrade', desc: 'Dual amber glow + window fairy lights' }
+      }
+    }
+  };
+
+  const PROPS_DEF = [
+    { id: 'plant', icon: '🪴', cost: 0 },
+    { id: 'mug',   icon: '☕', cost: 30 },
+    { id: 'radio', icon: '📻', cost: 60 },
+    { id: 'cat',   icon: '🐱', cost: 90 },
+    { id: 'lamp',  icon: '🪔', cost: 120 }
+  ];
+
+  // ─── DEFAULT STATE ────────────────────────────────────────────────
+  const DEFAULT_STATE = {
+    lang: 'en',
+    mood: 'rainy', // day | rainy | night
+    coins: 40,
+    streak: 0,
+    totalMinutes: 0,
+    presetMin: 25,
+    unlockedProps: ['plant'],
+    equippedProps: ['plant'],
+    sound: 'mute',
+    volume: 0.45,
+    cards: [
+      { id: 'sample1', text: 'Review notes after this focus run', cat: 'later', done: false, archived: false, ts: Date.now() - 60000 },
+      { id: 'sample2', text: 'Idea: plan a clean task list for tomorrow', cat: 'idea', done: false, archived: false, ts: Date.now() - 30000 }
+    ],
+    history: []
+  };
+
+  let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  const STORAGE_KEY = 'roomie_dashboard_state_v1';
+
+  // Live timer/runtime state (not persisted mid-tick except results)
+  let timerStatus = 'idle'; // idle | running | paused | done
+  let totalSeconds = 25 * 60;
+  let remainingSeconds = 25 * 60;
+  let timerInterval = null;
+  let sessionDistractions = 0;
+  let lastBlurTime = 0;
+  let celebrationTimer = 0;
+  let glanceUpTimer = 0;
+  let reviewFilter = 'active';
+  let selectedDumpCat = 'auto';
+  let isPinned = false;
+  let isMini = false;
+
+  // ─── PERSISTENCE BRIDGE (Electron disk OR localStorage) ───────────
+  const isElectron = Boolean(window.roomieAPI && window.roomieAPI.isElectron);
+
+  async function loadState() {
+    try {
+      let saved = null;
+      if (isElectron) {
+        saved = await window.roomieAPI.loadState();
+      } else {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) saved = JSON.parse(raw);
+      }
+      if (saved && typeof saved === 'object') {
+        state = {
+          ...DEFAULT_STATE,
+          ...saved,
+          unlockedProps: Array.isArray(saved.unlockedProps) ? saved.unlockedProps : ['plant'],
+          equippedProps: Array.isArray(saved.equippedProps) ? saved.equippedProps : ['plant'],
+          cards: Array.isArray(saved.cards) ? saved.cards : [],
+          history: Array.isArray(saved.history) ? saved.history : []
+        };
+      }
+    } catch (e) {
+      console.warn('State load fallback:', e);
+    }
+    totalSeconds = (state.presetMin || 25) * 60;
+    remainingSeconds = totalSeconds;
+  }
+
+  let saveTimeout = null;
+  function saveState() {
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => {
+      try {
+        if (isElectron) {
+          window.roomieAPI.saveState(state);
+        } else {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+      } catch (e) {
+        console.warn('State save error:', e);
+      }
+    }, 120);
+  }
+
+  // ─── SMART BILINGUAL KEYWORD AUTO-TAGGER ──────────────────────────
+  function detectCategory(text) {
+    const t = (text || '').toLowerCase();
+    const urgentKeys = [
+      'فوری', 'الان', 'زود', 'ضروری', 'ددلاین', 'مهم', 'امروز', 'بدهی', 'زنگ', 'ایمیل', 'باگ', 'مشکل', 'آژانس', 'بانک',
+      'urgent', 'asap', 'now', 'deadline', 'important', 'today', 'fix', 'call', 'email', 'bug', 'must', 'hurry', 'pay'
+    ];
+    const ideaKeys = [
+      'ایده', 'فکر', 'پیشنهاد', 'طرح', 'داستان', 'پروژه', 'موزیک', 'آهنگ', 'طراحی', 'اپ', 'شاید', 'آزمایش',
+      'idea', 'thought', 'maybe', 'concept', 'design', 'feature', 'story', 'project', 'what if', 'brainstorm', 'sketch', 'music'
+    ];
+    if (urgentKeys.some(k => t.includes(k))) return 'urgent';
+    if (ideaKeys.some(k => t.includes(k))) return 'idea';
+    return 'later';
+  }
+
+  function catLabel(cat) {
+    const d = I18N[state.lang];
+    if (cat === 'urgent') return d.catUrgent;
+    if (cat === 'idea') return d.catIdea;
+    return d.catLater;
+  }
+
+  function cycleCat(cat) {
+    if (cat === 'urgent') return 'later';
+    if (cat === 'later') return 'idea';
+    return 'urgent';
+  }
+
+  // ─── WEB AUDIO API PROCEDURAL AMBIENT ENGINE ──────────────────────
+  let audioCtx = null;
+  let masterGain = null;
+  let activeNodes = [];
+  let cricketTimer = null;
+
+  function ensureAudioCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = state.volume;
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function stopAmbient() {
+    activeNodes.forEach(n => {
+      try { if (n.stop) n.stop(); } catch (_) {}
+      try { n.disconnect(); } catch (_) {}
+    });
+    activeNodes = [];
+    if (cricketTimer) {
+      clearInterval(cricketTimer);
+      cricketTimer = null;
+    }
+  }
+
+  function createNoiseBuffer(type) {
+    const sr = audioCtx.sampleRate;
+    const len = sr * 3;
+    const buf = audioCtx.createBuffer(1, len, sr);
+    const data = buf.getChannelData(0);
+    if (type === 'brown') {
+      let lastOut = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = data[i];
+        data[i] *= 3.0;
+      }
+    } else if (type === 'pink') {
+      let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + w * 0.0555179;
+        b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.96900 * b2 + w * 0.1538520;
+        b3 = 0.86650 * b3 + w * 0.3104856;
+        b4 = 0.55000 * b4 + w * 0.5329522;
+        b5 = -0.7616 * b5 - w * 0.0168980;
+        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.09;
+        b6 = w * 0.115926;
+      }
+    } else {
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
+    return buf;
+  }
+
+  function playAmbient(mode) {
+    stopAmbient();
+    state.sound = mode;
+    saveState();
+    updateAudioUI();
+    if (mode === 'mute') return;
+
+    ensureAudioCtx();
+
+    if (mode === 'rain') {
+      const src = audioCtx.createBufferSource();
+      src.buffer = createNoiseBuffer('pink');
+      src.loop = true;
+
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1150;
+      bp.Q.value = 0.55;
+
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 2600;
+
+      const g = audioCtx.createGain();
+      g.gain.value = 0.85;
+
+      // Subtle rain modulation LFO
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      lfo.frequency.value = 0.14;
+      lfoGain.gain.value = 240;
+      lfo.connect(lfoGain);
+      lfoGain.connect(bp.frequency);
+
+      src.connect(bp);
+      bp.connect(lp);
+      lp.connect(g);
+      g.connect(masterGain);
+
+      src.start();
+      lfo.start();
+      activeNodes.push(src, bp, lp, g, lfo, lfoGain);
+    } else if (mode === 'night') {
+      // Warm cafe/night room hum
+      const src = audioCtx.createBufferSource();
+      src.buffer = createNoiseBuffer('brown');
+      src.loop = true;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 340;
+      const g = audioCtx.createGain();
+      g.gain.value = 0.55;
+      src.connect(lp);
+      lp.connect(g);
+      g.connect(masterGain);
+      src.start();
+      activeNodes.push(src, lp, g);
+
+      // Gentle soft night cricket chirps
+      cricketTimer = setInterval(() => {
+        if (!audioCtx || state.sound !== 'night') return;
+        if (Math.random() > 0.55) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const cg = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = 3650 + Math.random() * 420;
+        cg.gain.setValueAtTime(0, now);
+        cg.gain.linearRampToValueAtTime(0.025, now + 0.02);
+        cg.gain.linearRampToValueAtTime(0, now + 0.07);
+        cg.gain.linearRampToValueAtTime(0.02, now + 0.11);
+        cg.gain.linearRampToValueAtTime(0, now + 0.16);
+        osc.connect(cg);
+        cg.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      }, 1150);
+    } else if (mode === 'brown') {
+      const src = audioCtx.createBufferSource();
+      src.buffer = createNoiseBuffer('brown');
+      src.loop = true;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 460;
+      const g = audioCtx.createGain();
+      g.gain.value = 0.95;
+      src.connect(lp);
+      lp.connect(g);
+      g.connect(masterGain);
+      src.start();
+      activeNodes.push(src, lp, g);
+    }
+  }
+
+  function playChime() {
+    try {
+      ensureAudioCtx();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        const now = audioCtx.currentTime + idx * 0.11;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        g.gain.setValueAtTime(0, now);
+        g.gain.linearRampToValueAtTime(0.14, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.5);
+      });
+    } catch (_) {}
+  }
+
+  // ─── TOAST ────────────────────────────────────────────────────────
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+  }
+
+  // ─── DISTRACTION TRACKING (Gentle warning on blur / tab switch) ───
+  function registerDistraction() {
+    if (timerStatus !== 'running') return;
+    const now = Date.now();
+    if (now - lastBlurTime < 2200) return; // debounce rapid events
+    lastBlurTime = now;
+    sessionDistractions += 1;
+    updateTimerUI();
+    const d = I18N[state.lang];
+    const msgEl = document.getElementById('lcdMsg');
+    msgEl.textContent = d.lcdWarn(sessionDistractions);
+    msgEl.classList.add('warn');
+    setTimeout(() => {
+      if (timerStatus === 'running') {
+        msgEl.classList.remove('warn');
+        msgEl.textContent = d.lcdFocus;
+      }
+    }, 4500);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) registerDistraction();
+  });
+  window.addEventListener('blur', () => {
+    registerDistraction();
+  });
+  if (isElectron && window.roomieAPI.onWindowBlur) {
+    window.roomieAPI.onWindowBlur(() => registerDistraction());
+  }
+
+  // ─── TIMER ENGINE ─────────────────────────────────────────────────
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function startTimer() {
+    if (timerStatus === 'running') return;
+    if (timerStatus === 'done' || remainingSeconds <= 0) {
+      remainingSeconds = totalSeconds;
+      sessionDistractions = 0;
+    }
+    timerStatus = 'running';
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+      remainingSeconds -= 1;
+      if (remainingSeconds <= 0) {
+        remainingSeconds = 0;
+        completeSession();
+      } else {
+        updateTimerUI();
+        drawGauge();
+      }
+    }, 1000);
+    updateTimerUI();
+    drawGauge();
+  }
+
+  function pauseTimer() {
+    if (timerStatus !== 'running') return;
+    timerStatus = 'paused';
+    clearInterval(timerInterval);
+    updateTimerUI();
+    drawGauge();
+  }
+
+  function resetTimer() {
+    clearInterval(timerInterval);
+    timerStatus = 'idle';
+    totalSeconds = state.presetMin * 60;
+    remainingSeconds = totalSeconds;
+    sessionDistractions = 0;
+    celebrationTimer = 0;
+    updateTimerUI();
+    drawGauge();
+  }
+
+  function completeSession() {
+    clearInterval(timerInterval);
+    timerStatus = 'done';
+    celebrationTimer = 280; // ~5 seconds of pixel confetti & happy jump
+    const reward = Math.max(15, Math.round(state.presetMin));
+    state.coins += reward;
+    state.streak += 1;
+    state.totalMinutes += state.presetMin;
+    state.history.unshift({
+      date: new Date().toISOString(),
+      minutes: state.presetMin,
+      distractions: sessionDistractions,
+      coins: reward
+    });
+    if (state.history.length > 40) state.history.pop();
+    saveState();
+
+    playChime();
+    const d = I18N[state.lang];
+    if (isElectron && window.roomieAPI.notify) {
+      window.roomieAPI.notify(d.sessionDoneNotifTitle, d.sessionDoneNotifBody);
+    } else if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(d.sessionDoneNotifTitle, { body: d.sessionDoneNotifBody });
+    }
+    updateUI();
+    drawGauge();
+  }
+
+  // ─── UI RENDERING ─────────────────────────────────────────────────
+  function buildEnergyBar() {
+    const bar = document.getElementById('energyBar');
+    bar.innerHTML = '';
+    for (let i = 0; i < 12; i++) {
+      const seg = document.createElement('div');
+      seg.className = 'energy-seg';
+      bar.appendChild(seg);
+    }
+  }
+
+  function updateEnergyBar() {
+    const progress = totalSeconds > 0 ? 1 - (remainingSeconds / totalSeconds) : 0;
+    let lit = 12;
+    if (timerStatus === 'running' || timerStatus === 'paused') {
+      lit = Math.max(1, Math.min(12, Math.round((1 - progress) * 12)));
+    } else if (timerStatus === 'done') {
+      lit = 12;
+    } else {
+      lit = 10;
+    }
+    const segs = document.querySelectorAll('#energyBar .energy-seg');
+    segs.forEach((el, idx) => {
+      el.classList.remove('on', 'warn');
+      if (idx < lit) {
+        el.classList.add(timerStatus === 'paused' ? 'warn' : 'on');
+      }
+    });
+  }
+
+  function updateTimerUI() {
+    const d = I18N[state.lang];
+    document.getElementById('timerDisplay').textContent = formatTime(remainingSeconds);
+    document.getElementById('distractionChip').textContent = d.distractions(sessionDistractions);
+    document.getElementById('distractionChip').classList.toggle('alert', sessionDistractions > 0);
+
+    const spBtn = document.getElementById('startPauseBtn');
+    spBtn.classList.toggle('running', timerStatus === 'running');
+    if (timerStatus === 'running') spBtn.textContent = d.pause;
+    else if (timerStatus === 'paused') spBtn.textContent = d.resume;
+    else spBtn.textContent = d.start;
+
+    const stLbl = document.getElementById('sessionStateLbl');
+    const dot = document.getElementById('statusDot');
+    const lcdMsg = document.getElementById('lcdMsg');
+    dot.className = 'brand-dot ' + (timerStatus === 'running' ? '' : timerStatus === 'paused' ? 'paused' : 'idle');
+
+    if (timerStatus === 'running') {
+      stLbl.textContent = d.stateRunning;
+      if (!lcdMsg.classList.contains('warn')) lcdMsg.textContent = d.lcdFocus;
+    } else if (timerStatus === 'paused') {
+      stLbl.textContent = d.statePaused;
+      lcdMsg.classList.remove('warn');
+      lcdMsg.textContent = d.lcdPaused;
+    } else if (timerStatus === 'done') {
+      stLbl.textContent = d.stateDone;
+      lcdMsg.classList.remove('warn');
+      lcdMsg.textContent = d.lcdDone;
+    } else {
+      stLbl.textContent = d.stateIdle;
+      lcdMsg.classList.remove('warn');
+      lcdMsg.textContent = d.lcdIdle;
+    }
+
+    document.getElementById('ledFocus').className = 'status-tile ' + (timerStatus === 'running' ? 'lit-green' : timerStatus === 'paused' ? 'lit-amber' : '');
+    document.getElementById('ledWarn').className = 'status-tile ' + (sessionDistractions > 0 ? 'lit-red' : '');
+    document.getElementById('ledPin').className = 'status-tile ' + (isPinned ? 'lit-amber' : '');
+
+    document.getElementById('coinVal').textContent = state.coins;
+    document.getElementById('streakVal').textContent = state.streak;
+
+    document.querySelectorAll('.preset-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.min) === state.presetMin);
+    });
+
+    const pct = totalSeconds > 0 ? Math.round((1 - remainingSeconds / totalSeconds) * 100) : 0;
+    document.getElementById('gaugePct').textContent = `${pct}%`;
+
+    updateEnergyBar();
+  }
+
+  function updateAudioUI() {
+    const d = I18N[state.lang];
+    document.querySelectorAll('.audio-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.sound === state.sound);
+      if (b.dataset.sound === 'rain') b.textContent = d.rain;
+      if (b.dataset.sound === 'night') b.textContent = d.night;
+      if (b.dataset.sound === 'brown') b.textContent = d.brown;
+      if (b.dataset.sound === 'mute') b.textContent = d.mute;
+    });
+    document.getElementById('volSlider').value = state.volume;
+    document.getElementById('ledAudio').className = 'status-tile ' + (state.sound !== 'mute' ? 'lit-cyan' : '');
+  }
+
+  function renderBinderClipSVG() {
+    return `<svg class="binder-clip" viewBox="0 0 24 16" shape-rendering="crispEdges">
+      <rect x="8" y="0" width="8" height="2" fill="#c7d0c2"/>
+      <rect x="6" y="2" width="2" height="6" fill="#9ea899"/>
+      <rect x="16" y="2" width="2" height="6" fill="#9ea899"/>
+      <rect x="4" y="7" width="16" height="7" fill="#232821" stroke="#c0c9ba" stroke-width="1"/>
+      <rect x="7" y="9" width="10" height="3" fill="#4f594a"/>
+    </svg>`;
+  }
+
+  function renderHangingCards() {
+    const bar = document.getElementById('hangingBar');
+    const active = state.cards.filter(c => !c.archived && !c.done);
+    document.getElementById('cardCountBadge').textContent = active.length;
+    bar.innerHTML = '';
+
+    const maxShow = window.innerWidth < 760 ? 3 : 4;
+    active.slice(0, maxShow).forEach(card => {
+      const slot = document.createElement('div');
+      slot.className = 'polaroid-slot';
+      slot.innerHTML = `
+        ${renderBinderClipSVG()}
+        <div class="polaroid-card" data-id="${card.id}">
+          <div class="card-tag-bar ${card.cat}" data-retag="${card.id}" title="Click to re-tag">${catLabel(card.cat)}</div>
+          <div class="card-body"></div>
+        </div>
+      `;
+      slot.querySelector('.card-body').textContent = card.text;
+      slot.querySelector('.card-tag-bar').addEventListener('click', (e) => {
+        e.stopPropagation();
+        card.cat = cycleCat(card.cat);
+        saveState();
+        renderHangingCards();
+      });
+      slot.querySelector('.polaroid-card').addEventListener('click', () => {
+        openReviewModal('active');
+      });
+      bar.appendChild(slot);
+    });
+
+    if (active.length > maxShow) {
+      const more = document.createElement('button');
+      more.className = 'more-cards-pill';
+      more.textContent = `+${active.length - maxShow}`;
+      more.addEventListener('click', () => openReviewModal('active'));
+      bar.appendChild(more);
+    }
+  }
+
+  function renderShelf() {
+    const tray = document.getElementById('shelfTray');
+    tray.innerHTML = '';
+    PROPS_DEF.forEach(p => {
+      const unlocked = state.unlockedProps.includes(p.id);
+      const cell = document.createElement('div');
+      cell.className = 'shelf-item' + (unlocked ? ' unlocked' : '');
+      cell.textContent = p.icon;
+      cell.title = I18N[state.lang].props[p.id].name;
+      tray.appendChild(cell);
+    });
+  }
+
+  function renderShop() {
+    const d = I18N[state.lang];
+    document.getElementById('shopCoinsBadge').textContent = `🪙 ${state.coins}`;
+    const grid = document.getElementById('shopGrid');
+    grid.innerHTML = '';
+    PROPS_DEF.forEach(p => {
+      const info = d.props[p.id];
+      const unlocked = state.unlockedProps.includes(p.id);
+      const equipped = state.equippedProps.includes(p.id);
+      const card = document.createElement('div');
+      card.className = 'shop-card';
+      card.innerHTML = `
+        <div class="shop-icon">${p.icon}</div>
+        <div class="shop-info">
+          <div class="shop-name">${info.name}</div>
+          <div class="shop-desc">${info.desc}</div>
+        </div>
+        <button class="hw-btn ${unlocked ? (equipped ? 'primary' : '') : ''}" style="flex:0 0 auto; min-width:86px;">
+          ${unlocked ? (equipped ? d.equipped : d.equip) : `🪙 ${p.cost} • ${d.buy}`}
+        </button>
+      `;
+      card.querySelector('button').addEventListener('click', () => {
+        if (!unlocked) {
+          if (state.coins < p.cost) {
+            showToast(d.noCoins);
+            return;
+          }
+          state.coins -= p.cost;
+          state.unlockedProps.push(p.id);
+          state.equippedProps.push(p.id);
+          saveState();
+          showToast(d.unlockedToast);
+          playChime();
+          updateUI();
+          renderShop();
+        } else {
+          if (equipped) {
+            state.equippedProps = state.equippedProps.filter(x => x !== p.id);
+          } else {
+            state.equippedProps.push(p.id);
+          }
+          saveState();
+          renderShelf();
+          renderShop();
+        }
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  function renderReviewList() {
+    const d = I18N[state.lang];
+    const list = document.getElementById('reviewList');
+    const items = state.cards.filter(c => reviewFilter === 'archived' ? c.archived : !c.archived);
+    list.innerHTML = '';
+    if (!items.length) {
+      list.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:18px; font-size:13px;">${d.emptyList}</div>`;
+      return;
+    }
+    items.forEach(c => {
+      const row = document.createElement('div');
+      row.className = 'review-item' + (c.done ? ' done' : '');
+      row.innerHTML = `
+        <input type="checkbox" ${c.done ? 'checked' : ''} style="margin-top:3px; cursor:pointer; accent-color:var(--green-led);" />
+        <span class="review-badge ${c.cat}">${catLabel(c.cat)}</span>
+        <div class="review-text"></div>
+        <button class="mini-act" data-act="copy">${d.copy}</button>
+        <button class="mini-act" data-act="arch">${c.archived ? d.restore : d.archive}</button>
+        <button class="mini-act" data-act="del">${d.del}</button>
+      `;
+      row.querySelector('.review-text').textContent = c.text;
+      row.querySelector('input').addEventListener('change', (e) => {
+        c.done = e.target.checked;
+        saveState();
+        renderHangingCards();
+        renderReviewList();
+      });
+      row.querySelector('.review-badge').addEventListener('click', () => {
+        c.cat = cycleCat(c.cat);
+        saveState();
+        renderHangingCards();
+        renderReviewList();
+      });
+      row.querySelector('[data-act="copy"]').addEventListener('click', () => {
+        navigator.clipboard?.writeText(c.text);
+        showToast(d.copiedToast);
+      });
+      row.querySelector('[data-act="arch"]').addEventListener('click', () => {
+        c.archived = !c.archived;
+        saveState();
+        renderHangingCards();
+        renderReviewList();
+      });
+      row.querySelector('[data-act="del"]').addEventListener('click', () => {
+        state.cards = state.cards.filter(x => x.id !== c.id);
+        saveState();
+        renderHangingCards();
+        renderReviewList();
+      });
+      list.appendChild(row);
+    });
+  }
+
+  function updateUI() {
+    const d = I18N[state.lang];
+    document.documentElement.lang = state.lang;
+    document.documentElement.dir = state.lang === 'fa' ? 'rtl' : 'ltr';
+
+    document.getElementById('appTitle').textContent = d.appTitle;
+    document.getElementById('lcdKicker').textContent = d.lcdKicker;
+    document.getElementById('dumpBtnLabel').textContent = d.dumpBtn;
+    document.getElementById('lblEnergy').textContent = d.energy;
+    document.getElementById('ledFocusTxt').textContent = d.ledFocus;
+    document.getElementById('ledAudioTxt').textContent = d.ledAudio;
+    document.getElementById('ledPinTxt').textContent = d.ledPin;
+    document.getElementById('ledWarnTxt').textContent = d.ledWarn;
+    document.getElementById('coinLbl').textContent = d.coins;
+    document.getElementById('streakLbl').textContent = d.streak;
+    document.getElementById('lblTimer').textContent = d.timer;
+    document.getElementById('resetBtn').textContent = d.reset;
+    document.getElementById('reviewBtn').innerHTML = `${d.cards} (<span id="cardCountBadge">${state.cards.filter(c=>!c.archived&&!c.done).length}</span>)`;
+    document.getElementById('lblShelf').textContent = d.shelf;
+    document.getElementById('shelfHint').textContent = d.shelfHint;
+    document.getElementById('lblGauge').textContent = d.gauge;
+    document.getElementById('lblVol').textContent = d.vol;
+
+    document.getElementById('dumpModalTitle').textContent = d.dumpTitle;
+    document.getElementById('dumpInput').placeholder = d.dumpPlaceholder;
+    document.getElementById('catAutoBtn').textContent = d.catAuto;
+    document.getElementById('catUrgentBtn').textContent = d.catUrgent;
+    document.getElementById('catLaterBtn').textContent = d.catLater;
+    document.getElementById('catIdeaBtn').textContent = d.catIdea;
+    document.getElementById('saveDumpBtn').textContent = d.saveDump;
+    document.getElementById('reviewModalTitle').textContent = d.reviewTitle;
+    document.getElementById('fltActive').textContent = d.fltActive;
+    document.getElementById('fltArchived').textContent = d.fltArchived;
+    document.getElementById('copyAllBtn').textContent = d.copyAll;
+    document.getElementById('clearDoneBtn').textContent = d.archiveDone;
+    document.getElementById('shopModalTitle').textContent = d.shopTitle;
+
+    document.querySelectorAll('.mood-dot').forEach(b => {
+      b.classList.toggle('active', b.dataset.mood === state.mood);
+    });
+
+    updateTimerUI();
+    updateAudioUI();
+    renderHangingCards();
+    renderShelf();
+    updateDumpHint();
+  }
+
+  function updateDumpHint() {
+    const d = I18N[state.lang];
+    const txt = document.getElementById('dumpInput').value;
+    const cat = selectedDumpCat === 'auto' ? detectCategory(txt) : selectedDumpCat;
+    document.getElementById('detectedHint').textContent = d.detected(catLabel(cat));
+  }
+
+  // ─── ANALOG AMBER DIAL/GAUGE CANVAS (Keep Driving GAS style) ────
+  const gCanvas = document.getElementById('gaugeCanvas');
+  const gCtx = gCanvas.getContext('2d');
+  gCtx.imageSmoothingEnabled = false;
+
+  function drawGauge() {
+    const W = gCanvas.width, H = gCanvas.height;
+    gCtx.clearRect(0, 0, W, H);
+    gCtx.fillStyle = '#0e110d';
+    gCtx.fillRect(0, 0, W, H);
+
+    const cx = 56, cy = 54, rOut = 42, rIn = 34;
+    const ticks = 15;
+    const progress = totalSeconds > 0 ? (1 - remainingSeconds / totalSeconds) : 0;
+
+    for (let i = 0; i < ticks; i++) {
+      const a = Math.PI + (i / (ticks - 1)) * Math.PI;
+      const isLit = i / (ticks - 1) <= progress;
+      const x1 = Math.round(cx + Math.cos(a) * rIn);
+      const y1 = Math.round(cy + Math.sin(a) * rIn);
+      const x2 = Math.round(cx + Math.cos(a) * rOut);
+      const y2 = Math.round(cy + Math.sin(a) * rOut);
+
+      let color = '#3c3024';
+      if (isLit || i < 2) {
+        if (i > 11) color = '#df5b43';
+        else if (i > 6) color = '#f49a42';
+        else color = '#d67d38';
+      } else {
+        color = '#4a3320';
+      }
+      drawPixelLine(gCtx, x1, y1, x2, y2, color, 2);
+    }
+
+    // Center label
+    gCtx.fillStyle = '#9aa392';
+    gCtx.font = 'bold 9px monospace';
+    gCtx.textAlign = 'center';
+    gCtx.fillText(timerStatus === 'running' ? 'RUN' : 'FLOW', cx, 32);
+
+    // Needle
+    const na = Math.PI + progress * Math.PI;
+    const nx = Math.round(cx + Math.cos(na) * 32);
+    const ny = Math.round(cy + Math.sin(na) * 32);
+    drawPixelLine(gCtx, cx, cy, nx, ny, '#f06449', 2);
+    gCtx.fillStyle = '#ebe0c2';
+    gCtx.fillRect(cx - 3, cy - 3, 6, 6);
+    gCtx.fillStyle = '#d15642';
+    gCtx.fillRect(cx - 1, cy - 1, 2, 2);
+  }
+
+  function drawPixelLine(ctx, x0, y0, x1, y1, color, size = 1) {
+    ctx.fillStyle = color;
+    const dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+    const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx - dy;
+    while (true) {
+      ctx.fillRect(x0, y0, size, size);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 > -dy) { err -= dy; x0 += sx; }
+      if (e2 < dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  // ─── HIGH-CRAFT PIXEL-ART STUDY SCENE (512 x 232) ─────────────────
+  // Styled with crisp silhouettes, stylized realistic proportions,
+  // strong directional contrast & rim lighting, keeping the exact
+  // Keep Driving earthy sage / olive / cream / amber / charcoal theme.
+  const sCanvas = document.getElementById('sceneCanvas');
+  const ctx = sCanvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const SW = sCanvas.width;  // 512
+  const SH = sCanvas.height; // 232
+
+  function seeded(n) {
+    const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+    return x - Math.floor(x);
+  }
+
+  // Atmospheric rain streaks & trickling glass drops
+  const rainDrops = Array.from({ length: 72 }, (_, i) => ({
+    x: 68 + Math.floor(seeded(i + 1) * 376),
+    y: 12 + Math.floor(seeded(i + 101) * 144),
+    len: 5 + Math.floor(seeded(i + 311) * 5),
+    speed: 1.9 + seeded(i + 201) * 1.8
+  }));
+
+  const glassDrops = Array.from({ length: 18 }, (_, i) => ({
+    x: 74 + Math.floor(seeded(i + 41) * 364),
+    y: 18 + Math.floor(seeded(i + 83) * 126),
+    speed: 0.12 + seeded(i + 129) * 0.22
+  }));
+
+  const stars = Array.from({ length: 34 }, (_, i) => ({
+    x: 72 + Math.floor(seeded(i + 300) * 368),
+    y: 14 + Math.floor(seeded(i + 400) * 54),
+    phase: seeded(i + 500) * 6.28
+  }));
+
+  const dustMotes = Array.from({ length: 14 }, (_, i) => ({
+    x: 270 + seeded(i + 601) * 115,
+    y: 96 + seeded(i + 701) * 76,
+    phase: seeded(i + 801) * 6.28,
+    speed: 0.08 + seeded(i + 901) * 0.1
+  }));
+
+  const confetti = [];
+  function spawnConfetti() {
+    confetti.length = 0;
+    const cols = ['#7de04c', '#f4a24d', '#ebe0c2', '#d15642', '#63c5be'];
+    for (let i = 0; i < 56; i++) {
+      confetti.push({
+        x: 244 + (Math.random() - 0.5) * 110,
+        y: 112 + (Math.random() - 0.5) * 26,
+        vx: (Math.random() - 0.5) * 2.6,
+        vy: -1.8 - Math.random() * 2.1,
+        c: cols[i % cols.length]
+      });
+    }
+  }
+
+  const PALETTES = {
+    day: {
+      sky: ['#6e8a74', '#869e82', '#a4b292', '#c0c5a5'],
+      cloud: '#dde0c8',
+      cloudShade: '#b8be9f',
+      hillFar: '#788567',
+      hillNear: '#626f52',
+      bldgDark: '#4a5345',
+      bldgMid: '#5d6755',
+      bldgLit: '#79826a',
+      winLit: '#e3dbb8',
+      winOff: '#363f33',
+      treeDeep: '#2e3f27',
+      treeDark: '#3f5634',
+      treeMid: '#5b7a46',
+      treeLit: '#86a660',
+      wallDeep: '#2f352a',
+      wallMid: '#3a4134',
+      wallLit: '#485041',
+      curtainDeep: '#252b22',
+      curtainMid: '#333b2e',
+      curtainRim: '#6d7a60',
+      moonRim: '#b8caa8',
+      lampAlpha: 0.14
+    },
+    rainy: {
+      sky: ['#3b4942', '#4c5c52', '#627060', '#798674'],
+      cloud: '#6f7c6b',
+      cloudShade: '#546153',
+      hillFar: '#4c5845',
+      hillNear: '#3b4535',
+      bldgDark: '#2f362d',
+      bldgMid: '#40483d',
+      bldgLit: '#566050',
+      winLit: '#ebb765',
+      winOff: '#232922',
+      treeDeep: '#1d291a',
+      treeDark: '#2a3c24',
+      treeMid: '#415c35',
+      treeLit: '#65834b',
+      wallDeep: '#232820',
+      wallMid: '#2e3429',
+      wallLit: '#3a4234',
+      curtainDeep: '#181c16',
+      curtainMid: '#262d22',
+      curtainRim: '#5c6a52',
+      moonRim: '#8ca183',
+      lampAlpha: 0.28
+    },
+    night: {
+      sky: ['#141a18', '#1c2420', '#273129', '#344035'],
+      cloud: '#2e3830',
+      cloudShade: '#202822',
+      hillFar: '#242c22',
+      hillNear: '#191f18',
+      bldgDark: '#161b16',
+      bldgMid: '#212721',
+      bldgLit: '#313a30',
+      winLit: '#f2b862',
+      winOff: '#101410',
+      treeDeep: '#0f160e',
+      treeDark: '#182415',
+      treeMid: '#273a21',
+      treeLit: '#425b36',
+      wallDeep: '#191d17',
+      wallMid: '#232820',
+      wallLit: '#2e3429',
+      curtainDeep: '#111410',
+      curtainMid: '#1d221b',
+      curtainRim: '#4a5744',
+      moonRim: '#789079',
+      lampAlpha: 0.40
+    }
+  };
+
+  function px(x, y, w, h, col) {
+    ctx.fillStyle = col;
+    ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+  }
+
+  // Crisp graphic angled polygon fill snapped to pixel rows (great for sleek silhouettes!)
+  function pxPoly(pts, col) {
+    let minY = SH, maxY = 0;
+    for (const [, y] of pts) {
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    minY = Math.max(0, Math.floor(minY));
+    maxY = Math.min(SH - 1, Math.ceil(maxY));
+    ctx.fillStyle = col;
+    for (let y = minY; y <= maxY; y++) {
+      const scanY = y + 0.5;
+      const xs = [];
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [xi, yi] = pts[i];
+        const [xj, yj] = pts[j];
+        if ((yi <= scanY && yj > scanY) || (yj <= scanY && yi > scanY)) {
+          xs.push(xi + (scanY - yi) / (yj - yi) * (xj - xi));
+        }
+      }
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const x0 = Math.floor(xs[k]);
+        const x1 = Math.ceil(xs[k + 1]);
+        if (x1 > x0) ctx.fillRect(x0, y, x1 - x0, 1);
+      }
+    }
+  }
+
+  // Ordered Bayer 4x4 threshold matrix for crisp retro light falloff
+  const BAYER4 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5]
+  ];
+
+  function drawLampCone(apexX, apexY, bottomY, topW, botW, r, g, b, maxA) {
+    for (let y = Math.floor(apexY); y < Math.floor(bottomY); y++) {
+      const t = (y - apexY) / (bottomY - apexY);
+      const halfW = (topW + (botW - topW) * t) * 0.5;
+      for (let x = Math.floor(apexX - halfW); x <= Math.floor(apexX + halfW); x++) {
+        const edge = 1 - Math.abs(x - apexX) / halfW;
+        const fade = (1 - t * 0.45) * Math.min(1, edge * 1.45);
+        const thresh = BAYER4[y & 3][x & 3] / 16;
+        if (fade > thresh * 0.85) {
+          const band = fade > 0.65 ? maxA : maxA * 0.52;
+          ctx.fillStyle = `rgba(${r},${g},${b},${band.toFixed(2)})`;
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+  }
+
+  function drawLayeredTree(cx, baseY, height, spread, pal, sway) {
+    const sx = Math.round(sway);
+    // Crisp dark trunk + angled branch forks
+    px(cx - 3, baseY - height * 0.58, 6, height * 0.58, pal.treeDeep);
+    px(cx - 1, baseY - height * 0.58, 2, height * 0.58, pal.treeDark);
+    drawPixelLine(ctx, cx, Math.round(baseY - height * 0.42), cx - Math.round(spread * 0.5) + sx, Math.round(baseY - height * 0.66), pal.treeDeep, 2);
+    drawPixelLine(ctx, cx + 1, Math.round(baseY - height * 0.48), cx + Math.round(spread * 0.48) + sx, Math.round(baseY - height * 0.72), pal.treeDeep, 2);
+
+    // Sculpted jagged foliage clusters (3 value tiers + crisp rim clusters)
+    const clusters = [
+      { ox: -spread * 0.48, oy: -height * 0.66, rw: spread * 0.48, rh: height * 0.22 },
+      { ox:  spread * 0.44, oy: -height * 0.68, rw: spread * 0.46, rh: height * 0.20 },
+      { ox:  0,             oy: -height * 0.86, rw: spread * 0.56, rh: height * 0.24 },
+      { ox: -spread * 0.22, oy: -height * 0.78, rw: spread * 0.42, rh: height * 0.20 },
+      { ox:  spread * 0.24, oy: -height * 0.80, rw: spread * 0.38, rh: height * 0.18 }
+    ];
+    clusters.forEach((cl, ci) => {
+      const bx = Math.round(cx + cl.ox + sx * (0.7 + ci * 0.08));
+      const by = Math.round(baseY + cl.oy);
+      const rw = Math.round(cl.rw);
+      const rh = Math.round(cl.rh);
+      px(bx - rw, by - rh * 0.3, rw * 2, rh * 1.1, pal.treeDeep);
+      px(bx - rw * 0.86, by - rh * 0.7, rw * 1.72, rh * 1.05, pal.treeDark);
+      px(bx - rw * 0.72, by - rh * 0.92, rw * 1.44, rh * 0.72, pal.treeMid);
+      // Top directional rim-light edge
+      px(bx - rw * 0.54, by - rh * 0.96, rw * 1.08, 3, pal.treeLit);
+      px(bx - rw * 0.32, by - rh * 1.08, rw * 0.64, 2, pal.treeLit);
+      // Crisp individual leaf notches
+      for (let i = 0; i < 4; i++) {
+        const lx = bx + Math.floor((seeded(cx + ci * 13 + i * 7) - 0.5) * rw * 1.5);
+        const ly = by + Math.floor((seeded(baseY + ci * 17 + i * 11) - 0.5) * rh * 1.1);
+        px(lx, ly, 3, 2, i === 0 ? pal.treeLit : pal.treeDeep);
+      }
+    });
+  }
+
+  function drawApartmentBlock(x, y, w, h, pal, seedOff, roofType) {
+    // Deep shadow wall & lighter front face
+    px(x, y, w, h, pal.bldgDark);
+    px(x + 2, y, w - 6, h, pal.bldgMid);
+    // Crisp sunlit/moonlit left/top roof edge
+    px(x, y, w, 2, pal.bldgLit);
+    px(x, y, 2, h, pal.bldgLit);
+    // Rooftop details (water tank, parapet, antenna)
+    if (roofType === 1) {
+      px(x + 6, y - 8, 12, 8, pal.bldgDark);
+      px(x + 7, y - 8, 9, 2, pal.bldgLit);
+      px(x + 24, y - 14, 1, 14, pal.bldgLit);
+    } else if (roofType === 2) {
+      px(x + w - 16, y - 6, 10, 6, pal.bldgMid);
+      px(x + w - 16, y - 6, 10, 1, pal.bldgLit);
+      px(x + 8, y - 11, 2, 11, pal.bldgDark);
+      px(x + 5, y - 8, 8, 1, pal.bldgLit);
+    }
+    // Windows with horizontal ledge highlights & occasional AC unit
+    for (let ry = y + 8; ry < y + h - 18; ry += 12) {
+      for (let rx = x + 6; rx < x + w - 11; rx += 10) {
+        const s = seeded(rx * 5 + ry * 9 + seedOff);
+        const lit = s > (state.mood === 'day' ? 0.86 : 0.62);
+        px(rx, ry, 6, 7, lit ? pal.winLit : pal.winOff);
+        if (lit) {
+          px(rx, ry, 6, 2, '#fff0c4');
+        }
+        px(rx - 1, ry + 7, 8, 1, pal.bldgDark);
+        if (s < 0.14 && !lit) {
+          // Tiny window AC unit
+          px(rx + 1, ry + 4, 5, 4, pal.bldgLit);
+          px(rx + 2, ry + 5, 3, 2, pal.bldgDark);
+        }
+      }
+      // Subtle balcony rail band every 2 floors
+      if (((ry - y) / 12) % 2 === 1) {
+        px(x + 3, ry + 9, w - 9, 1, pal.bldgDark);
+      }
+    }
+  }
+
+  // ─── CLEAN FRONT-FACING MINIMALIST PIXEL-ART ROOMIE ───────────────
+  // Iconic, symmetrical, flat 2-tone pixel-grid silhouette inspired by
+  // images (1).jpg — facing straight toward the user behind the desk.
+  function drawRoomie(pal, isFocusing, isPaused, isDone, isGlancingUp, frame) {
+    const P = 3; // Crisp uniform pixel-block size for iconic flat sprite clarity
+    const breath = isDone && celebrationTimer > 0
+      ? Math.round(Math.abs(Math.sin(frame * 0.22)) * -2) * P
+      : (Math.sin(frame * (isFocusing ? 0.075 : 0.045)) > 0.5 ? -1 : 0);
+    const slouchY = isPaused ? P : 0;
+    const glanceY = isGlancingUp ? -P : 0;
+
+    // Centered behind the desk at x = 256 (aligned symmetrically with the window)
+    const cx = 256;
+    const topY = 92 + breath + slouchY;
+
+    // Earthy cozy palette matching the room (charcoal / olive / cream / terracotta)
+    const HAIR_DARK  = '#2d1c14';
+    const HAIR_MID   = '#4a2e20';
+    const SKIN_BASE  = '#efb280';
+    const SKIN_SHADE = '#d99867';
+    const JKT_BASE   = '#b84936'; // warm terracotta jacket (ties to Keep Driving stripe)
+    const JKT_SHADE  = '#8e3425'; // clean flat 2nd tone shading
+    const JKT_DARK   = '#69251b';
+    const SHIRT_BASE = '#e5dcc2'; // cream/off-white t-shirt
+    const SHIRT_SHAD = '#c7bda0';
+    const COLLAR     = '#2c332b'; // dark charcoal collar/lapel trim
+    const CHAIR_DARK = '#1b1f1a';
+    const CHAIR_MID  = '#2c342a';
+
+    // Helper on the crisp P×P sprite grid anchored horizontally to cx
+    function b(gx, gy, gw, gh, col, yOff = 0) {
+      px(cx + gx * P, topY + gy * P + yOff, gw * P, gh * P, col);
+    }
+
+    // 1. Minimalist Front-Facing Chair Backrest (centered behind shoulders)
+    px(cx - 10 * P, topY + 12 * P, 20 * P, 14 * P, CHAIR_DARK);
+    px(cx - 9 * P,  topY + 13 * P, 18 * P, 12 * P, CHAIR_MID);
+    px(cx - 9 * P,  topY + 12 * P, 18 * P, 1 * P, '#485242');
+
+    // 2. Squared Symmetrical Torso & Cozy Open Jacket (classic images (1).jpg grid!)
+    // Outer jacket body
+    b(-6, 11, 12, 16, JKT_BASE);
+    // Flat 2-tone inner/bottom jacket shading
+    b(-6, 11, 1, 16, JKT_SHADE);
+    b(5, 11, 1, 16, JKT_SHADE);
+    // Dark charcoal collar tabs
+    b(-4, 11, 2, 2, COLLAR);
+    b(2, 11, 2, 2, COLLAR);
+    // Clean center cream t-shirt
+    b(-2, 11, 4, 16, SHIRT_BASE);
+    b(-2, 11, 1, 16, SHIRT_SHAD);
+    b(1, 11, 1, 1, SHIRT_SHAD);
+    // Jacket vertical lapels flanking the shirt
+    b(-3, 12, 1, 15, JKT_DARK);
+    b(2, 12, 1, 15, JKT_DARK);
+    // Simple wrist/hem dark cuff lines
+    b(-6, 25, 4, 1, COLLAR);
+    b(2, 25, 4, 1, COLLAR);
+
+    // 3. Simple Narrow Neck (clean flat 2-tone)
+    b(-1, 8, 2, 4, SKIN_SHADE, glanceY);
+    b(-1, 9, 2, 2, SKIN_BASE, glanceY);
+
+    // 4. Clean Iconic Head & Hair Silhouette (faceless minimalist style from images (1).jpg!)
+    // Hair top tuft & crown
+    b(-1, 0, 1, 1, HAIR_MID, glanceY);
+    b(0, -1, 1, 2, HAIR_MID, glanceY);
+    b(-3, 1, 6, 2, HAIR_MID, glanceY);
+    b(-4, 2, 8, 2, HAIR_DARK, glanceY);
+    // Side hair framing the face
+    b(-4, 4, 1, 3, HAIR_DARK, glanceY);
+    b(3, 4, 1, 3, HAIR_DARK, glanceY);
+    // Smooth, crisp, faceless rectangular head block with flat 2-tone jaw shade
+    b(-3, 4, 6, 4, SKIN_BASE, glanceY);
+    b(-3, 4, 1, 4, SKIN_SHADE, glanceY); // subtle left shading plane
+    b(2, 4, 1, 4, SKIN_SHADE, glanceY);  // subtle right shading plane
+    b(-2, 7, 4, 1, SKIN_BASE, glanceY);
+    b(-3, 7, 1, 1, SKIN_SHADE, glanceY);
+    b(2, 7, 1, 1, SKIN_SHADE, glanceY);
+    // Tiny minimalist ears
+    b(-4, 5, 1, 1, SKIN_SHADE, glanceY);
+    b(3, 5, 1, 1, SKIN_SHADE, glanceY);
+
+    // Optional soft subtle head-tilt indicator on Brain-Dump card drop
+    if (isGlancingUp) {
+      b(-2, 3, 4, 1, HAIR_MID, glanceY);
+    }
+
+    // 5. Minimalist Symmetrical Arms & Hands
+    if (isDone) {
+      // Celebrating: both arms raised straight up in classic pixel victory!
+      b(-9, 3, 3, 9, JKT_BASE);
+      b(-9, 3, 1, 9, JKT_SHADE);
+      b(-9, 2, 3, 1, COLLAR);
+      b(-9, 0, 3, 2, SKIN_BASE);
+
+      b(6, 3, 3, 9, JKT_BASE);
+      b(8, 3, 1, 9, JKT_SHADE);
+      b(6, 2, 3, 1, COLLAR);
+      b(6, 0, 3, 2, SKIN_BASE);
+    } else if (isPaused) {
+      // Paused: shoulders slumped, hands resting quietly off-desk, slow pixel sigh
+      b(-9, 13, 3, 11, JKT_BASE);
+      b(-9, 13, 1, 11, JKT_SHADE);
+      b(-9, 24, 3, 2, SKIN_BASE);
+
+      b(6, 13, 3, 11, JKT_BASE);
+      b(8, 13, 1, 11, JKT_SHADE);
+      b(6, 24, 3, 2, SKIN_BASE);
+
+      // Gentle rising sigh puff
+      const puffY = (frame % 60) * 0.35;
+      const puffA = Math.max(0, 1 - puffY / 21);
+      ctx.fillStyle = `rgba(235, 224, 194, ${puffA.toFixed(2)})`;
+      ctx.fillRect(Math.floor(cx + 12 + puffY * 0.25), Math.floor(topY + 18 - puffY), 3, 3);
+    } else {
+      // Idle / Focusing: clean boxy arms bent neatly forward toward laptop keyboard
+      const tapL = isFocusing ? (Math.floor(frame / 10) % 2) : 0;
+      const tapR = isFocusing ? 1 - tapL : 0;
+
+      // Upper arms & sleeves
+      b(-9, 12, 3, 12, JKT_BASE);
+      b(-9, 12, 1, 12, JKT_SHADE);
+      b(6, 12, 3, 12, JKT_BASE);
+      b(8, 12, 1, 12, JKT_SHADE);
+
+      // Crisp cuff + tiny typing hands on desk
+      b(-7, 23 + tapL * 0.35, 3, 1, COLLAR);
+      b(-6, 24 + tapL * 0.35, 3, 2, SKIN_BASE);
+      b(4, 23 + tapR * 0.35, 3, 1, COLLAR);
+      b(3, 24 + tapR * 0.35, 3, 2, SKIN_BASE);
+    }
+
+    // 6. Clean Centered Front-Facing Laptop on the Desk (facing Roomie)
+    const lw = 56, lh = 26;
+    const lx = cx - Math.floor(lw / 2);
+    const ly = 148;
+    // Laptop outer lid facing user
+    px(lx, ly, lw, lh, '#181c17');
+    px(lx + 2, ly + 2, lw - 4, lh - 4, '#2c332b');
+    // Subtle sage glow strip across top edge when focusing
+    px(lx + 2, ly, lw - 4, 2, isFocusing ? '#a5d48a' : '#4a5445');
+    // Minimal centered pixel logo dot on lid
+    px(cx - 2, ly + 10, 4, 4, isFocusing ? '#c9e8ad' : '#535e4c');
+    // Laptop base seam sitting cleanly on the desk top (y = 172)
+    px(lx - 4, 172, lw + 8, 3, '#1d221b');
+
+    // Very soft ambient screen glow behind laptop onto Roomie's shirt when focusing
+    if (isFocusing) {
+      ctx.fillStyle = 'rgba(165, 224, 138, 0.08)';
+      ctx.fillRect(cx - 22, topY + 12 * P, 44, 34);
+    }
+  }
+
+  let frame = 0;
+  function renderScene() {
+    frame += 1;
+    if (glanceUpTimer > 0) glanceUpTimer -= 1;
+
+    const pal = PALETTES[state.mood] || PALETTES.rainy;
+    const equipped = new Set(state.equippedProps || []);
+    const hasLampUpgrade = equipped.has('lamp');
+    const isFocusing = timerStatus === 'running';
+    const isPaused = timerStatus === 'paused';
+    const isDone = timerStatus === 'done';
+
+    // 1. Interior Wall & Architectural Framing
+    px(0, 0, SW, SH, pal.wallMid);
+    // Subtle vertical plaster shadow paneling
+    for (let x = 0; x < SW; x += 24) {
+      px(x, 0, 2, 174, pal.wallDeep);
+      px(x + 2, 0, 1, 174, pal.wallLit);
+    }
+    // Deep top ceiling beam shadow
+    px(0, 0, SW, 10, '#131612');
+    px(0, 10, SW, 2, '#3b4335');
+    // Lower wainscoting trim
+    px(0, 158, SW, 16, pal.wallDeep);
+    px(0, 158, SW, 2, '#4a5343');
+
+    // 2. Tall Industrial Study Window (x: 68..444, y: 12..156)
+    const wx = 68, wy = 12, ww = 376, wh = 144;
+    px(wx - 6, wy - 4, ww + 12, wh + 10, '#151814');
+    px(wx - 3, wy - 2, ww + 6, wh + 6, '#32392d');
+
+    // Crisp banded atmospheric sky
+    for (let b = 0; b < 4; b++) {
+      const by = wy + Math.floor((b / 4) * wh);
+      px(wx, by, ww, Math.ceil(wh / 4) + 1, pal.sky[b]);
+    }
+
+    // Sky elements: Stars/Moon or Sun/Clouds
+    if (state.mood === 'night') {
+      stars.forEach(st => {
+        const tw = Math.sin(frame * 0.045 + st.phase);
+        if (tw > -0.15) {
+          px(st.x, st.y, tw > 0.72 ? 2 : 1, tw > 0.72 ? 2 : 1, tw > 0.6 ? '#fff3cf' : '#9fb29c');
+        }
+      });
+      // Sleek crescent moon with glow halo
+      ctx.fillStyle = 'rgba(235, 224, 194, 0.14)';
+      ctx.fillRect(390, 20, 26, 26);
+      px(395, 24, 16, 16, '#ebe0c2');
+      px(400, 22, 14, 14, pal.sky[0]);
+    } else if (state.mood === 'day') {
+      px(392, 22, 18, 18, '#f5e8ba');
+      px(395, 20, 12, 22, '#f5e8ba');
+      // Sculpted drifting pixel clouds
+      const drift = (frame * 0.06) % 360;
+      const cx1 = wx + ((drift + 40) % 280);
+      px(cx1, 30, 42, 8, pal.cloud);
+      px(cx1 + 8, 24, 24, 6, pal.cloud);
+      px(cx1 + 2, 36, 38, 3, pal.cloudShade);
+    }
+
+    // Layered Distant Hillside Silhouettes (Keep Driving depth)
+    pxPoly([
+      [wx, 120], [wx + 60, 88], [wx + 150, 102],
+      [wx + 240, 82], [wx + 320, 98], [wx + ww, 90],
+      [wx + ww, 156], [wx, 156]
+    ], pal.hillFar);
+    pxPoly([
+      [wx, 134], [wx + 110, 114], [wx + 210, 126],
+      [wx + 310, 112], [wx + ww, 124], [wx + ww, 156], [wx, 156]
+    ], pal.hillNear);
+
+    // Rich Apartment Facades (left & right urban skyline)
+    drawApartmentBlock(76, 38, 48, 118, pal, 11, 1);
+    drawApartmentBlock(126, 62, 38, 94, pal, 29, 2);
+    drawApartmentBlock(338, 44, 52, 112, pal, 47, 2);
+    drawApartmentBlock(392, 58, 44, 98, pal, 67, 1);
+
+    // Distant mid-horizon tower silhouette for extra depth
+    px(172, 84, 24, 60, pal.hillFar);
+    px(304, 78, 28, 66, pal.hillFar);
+
+    // Multi-layered swaying olive/sage trees framing the view
+    const sway = Math.sin(frame * 0.022) * 1.6;
+    drawLayeredTree(104, 156, 78, 36, pal, sway);
+    drawLayeredTree(158, 156, 56, 26, pal, -sway * 0.7);
+    drawLayeredTree(342, 156, 64, 30, pal, -sway * 0.8);
+    drawLayeredTree(408, 156, 84, 40, pal, sway);
+
+    // Atmospheric rain streaks & glass drips
+    if (state.mood === 'rainy') {
+      rainDrops.forEach(d => {
+        d.y += d.speed;
+        d.x -= d.speed * 0.38;
+        if (d.y > wy + wh) {
+          d.y = wy;
+          d.x = wx + Math.floor(Math.random() * ww);
+        }
+        if (d.x < wx) d.x += ww;
+        drawPixelLine(ctx, Math.floor(d.x), Math.floor(d.y), Math.floor(d.x - d.len * 0.35), Math.floor(d.y + d.len), 'rgba(205, 224, 205, 0.42)', 1);
+      });
+      // Slow trickling glass droplets
+      ctx.fillStyle = 'rgba(225, 240, 220, 0.55)';
+      glassDrops.forEach(g => {
+        g.y += g.speed;
+        if (g.y > wy + wh - 6) g.y = wy + 4;
+        ctx.fillRect(Math.floor(g.x), Math.floor(g.y), 1, 3);
+      });
+    }
+
+    // Fairy string lights when Lamp Upgrade is unlocked
+    if (hasLampUpgrade) {
+      for (let lx = wx + 12; lx < wx + ww - 8; lx += 24) {
+        const ly = wy + 8 + Math.round(Math.sin(lx * 0.065) * 4);
+        drawPixelLine(ctx, lx, ly - 1, lx + 24, wy + 8 + Math.round(Math.sin((lx + 24) * 0.065) * 4) - 1, '#26211a', 1);
+        const pulse = Math.sin(frame * 0.075 + lx * 0.3) > -0.25;
+        if (pulse) {
+          ctx.fillStyle = 'rgba(255, 200, 102, 0.28)';
+          ctx.fillRect(lx - 3, ly - 3, 9, 9);
+        }
+        px(lx, ly, 3, 3, pulse ? '#ffdc8a' : '#b8833e');
+      }
+    }
+
+    // Subtle Diagonal Glass Sheen
+    pxPoly([[wx + 120, wy], [wx + 146, wy], [wx + 90, wy + wh], [wx + 64, wy + wh]], 'rgba(225, 238, 220, 0.04)');
+
+    // Crisp Industrial Window Mullions & Sill
+    px(wx + 124, wy, 3, wh, '#181c17');
+    px(wx + 127, wy, 1, wh, '#40483a');
+    px(wx + 250, wy, 3, wh, '#181c17');
+    px(wx + 253, wy, 1, wh, '#40483a');
+    px(wx, wy + 68, ww, 3, '#181c17');
+    px(wx, wy + 71, ww, 1, '#40483a');
+    // Sill with rim light
+    px(wx - 10, wy + wh, ww + 20, 6, '#485042');
+    px(wx - 10, wy + wh, ww + 20, 1, '#79856d');
+    px(wx - 10, wy + wh + 6, ww + 20, 5, '#1d221b');
+
+    // Pleated Side Curtains with crisp vertical shadows & inner edge rim highlights
+    for (const side of ['left', 'right']) {
+      const cx0 = side === 'left' ? 42 : 440;
+      const cw = 30;
+      px(cx0, 10, cw, 152, pal.curtainDeep);
+      px(cx0 + 5, 10, 6, 152, pal.curtainMid);
+      px(cx0 + 16, 10, 6, 152, pal.curtainMid);
+      // Inner edge light catching the window glow
+      px(side === 'left' ? cx0 + cw - 2 : cx0, 10, 2, 152, pal.curtainRim);
+      // Curtain rod
+      px(cx0 - 4, 8, cw + 8, 3, '#181c17');
+    }
+
+    // Left Wall Bookshelf & Crisp Vintage Spines
+    px(8, 66, 28, 4, '#543c29');
+    px(8, 66, 28, 1, '#846346');
+    px(10, 48, 5, 18, '#b84a39'); px(11, 51, 3, 2, '#ebe0c2');
+    px(16, 52, 4, 14, '#5b7a46');
+    px(21, 49, 5, 17, '#d99142');
+    px(27, 54, 6, 12, '#cdc3a5');
+
+    // Right Wall Framed Minimalist Indie Poster
+    px(476, 48, 28, 38, '#171b16');
+    px(478, 50, 24, 34, '#5c6c51');
+    px(482, 56, 16, 14, '#d98643');
+    px(484, 64, 12, 6, '#2e3a28');
+    px(482, 74, 16, 2, '#ebe0c2');
+    px(482, 78, 11, 2, '#c8bfa4');
+
+    // 3. Textured Walnut Study Desk Foreground
+    px(0, 172, SW, 2, '#a87c53');  // crisp desk rim-light
+    px(0, 174, SW, 8, '#735035');  // desk top bevel
+    px(0, 182, SW, 5, '#4c3421');  // edge shadow
+    px(0, 187, SW, 45, '#2b1d13'); // dark wood body
+    // Subtle wood grain & drawer framing
+    for (let gx = 16; gx < SW; gx += 46) {
+      px(gx, 176, 28, 1, '#8a6242');
+    }
+    px(26, 194, 118, 28, '#1f150e');
+    px(28, 195, 114, 1, '#3d2a1b');
+    px(76, 206, 18, 4, '#c89b54');
+    px(368, 194, 118, 28, '#1f150e');
+    px(370, 195, 114, 1, '#3d2a1b');
+    px(418, 206, 18, 4, '#c89b54');
+
+    // 4. Strong Directional Conical Lamp Light Pool (behind foreground props)
+    const lampShadeX = 362;
+    const lampShadeY = 112;
+    drawLampCone(lampShadeX, lampShadeY + 6, 186, 22, hasLampUpgrade ? 176 : 148, 245, 174, 78, hasLampUpgrade ? pal.lampAlpha + 0.10 : pal.lampAlpha);
+
+    // Floating warm dust motes inside the amber lamp beam
+    dustMotes.forEach(m => {
+      const mx = m.x + Math.sin(frame * 0.02 + m.phase) * 6;
+      const my = m.y - ((frame * m.speed) % 58);
+      if (my > 106 && my < 174) {
+        const a = 0.25 + 0.3 * Math.sin(frame * 0.05 + m.phase);
+        ctx.fillStyle = `rgba(255, 222, 152, ${a.toFixed(2)})`;
+        ctx.fillRect(Math.floor(mx), Math.floor(my), 1, 1);
+      }
+    });
+
+    // 5. Left Desk Props (when unlocked & equipped)
+    if (equipped.has('plant')) {
+      const px0 = 84, py0 = 158;
+      // Sculpted terracotta pot with rim shadow
+      pxPoly([[px0, py0 + 2], [px0 + 18, py0 + 2], [px0 + 15, py0 + 15], [px0 + 3, py0 + 15]], '#9e4b34');
+      px(px0 + 12, py0 + 2, 4, 13, '#783422');
+      px(px0 - 2, py0, 22, 4, '#c46646');
+      px(px0 - 2, py0, 14, 1, '#df8a68');
+      // Layered drooping monstera/sage leaves with sway
+      const ls = Math.round(Math.sin(frame * 0.038) * 1);
+      drawPixelLine(ctx, px0 + 9, py0, px0 + 2 + ls, py0 - 15, '#2b3f22', 2);
+      drawPixelLine(ctx, px0 + 9, py0, px0 + 16 - ls, py0 - 19, '#2b3f22', 2);
+      drawPixelLine(ctx, px0 + 9, py0, px0 + 9, py0 - 22, '#3c572f', 2);
+      // Leaf blades + lit rim
+      pxPoly([[px0 - 8 + ls, py0 - 12], [px0 + 3 + ls, py0 - 18], [px0 + 6 + ls, py0 - 10]], '#4d7339');
+      px(px0 - 5 + ls, py0 - 14, 6, 2, '#86b55e');
+      pxPoly([[px0 + 11 - ls, py0 - 14], [px0 + 24 - ls, py0 - 21], [px0 + 22 - ls, py0 - 11]], '#5d8644');
+      px(px0 + 14 - ls, py0 - 19, 8, 2, '#98c76c');
+      pxPoly([[px0 + 4, py0 - 21], [px0 + 10, py0 - 29], [px0 + 15, py0 - 20]], '#6c964f');
+      px(px0 + 7, py0 - 26, 5, 2, '#a8d47b');
+    }
+
+    if (equipped.has('radio')) {
+      const rx = 128, ry = 148;
+      // Sleek brushed-olive & brass cassette boombox
+      px(rx, ry, 46, 26, '#1f241d');
+      px(rx + 2, ry + 2, 42, 22, '#3c4538');
+      px(rx + 2, ry + 2, 42, 2, '#697561');
+      // Telescopic antenna
+      drawPixelLine(ctx, rx + 36, ry, rx + 48, ry - 18, '#a0ab97', 1);
+      px(rx + 47, ry - 19, 2, 2, '#d8c9a8');
+      // Left & right speaker grilles
+      for (let gy = ry + 6; gy < ry + 20; gy += 3) {
+        px(rx + 4, gy, 8, 1, '#1d221b');
+        px(rx + 34, gy, 8, 1, '#1d221b');
+      }
+      // Cassette bay & dual spinning reels
+      px(rx + 14, ry + 6, 18, 12, '#171b15');
+      const spin = state.sound !== 'mute' && (Math.floor(frame / 7) % 2 === 0);
+      px(rx + 16, ry + 8, 5, 5, '#465040');
+      px(rx + 25, ry + 8, 5, 5, '#465040');
+      px(rx + (spin ? 18 : 17), ry + 10, 2, 2, '#ebe0c2');
+      px(rx + (spin ? 27 : 26), ry + 10, 2, 2, '#ebe0c2');
+      // Red indicator stripe & power LED
+      px(rx + 14, ry + 20, 18, 2, '#c85842');
+      px(rx + 39, ry + 4, 2, 2, state.sound !== 'mute' ? '#7de04c' : '#d15642');
+    }
+
+    // 6. HIGH-CRAFT ROOMIE CHARACTER (Center-Left, facing laptop & lamp)
+    drawRoomie(pal, isFocusing, isPaused, isDone, glanceUpTimer > 0, frame);
+
+    // 7. Right Desk Props (closer to warm lamp glow!)
+    if (equipped.has('mug')) {
+      const mx = 316, my = 160;
+      // Saucer
+      px(mx - 2, my + 11, 18, 3, '#3b2c20');
+      px(mx - 1, my + 10, 16, 2, '#cfc4a6');
+      // Sculpted cream mug with warm amber specular rim
+      px(mx, my, 13, 11, '#cfc4a6');
+      px(mx + 2, my, 9, 11, '#ebe0c2');
+      px(mx + 10, my, 3, 11, '#ffdca0'); // lamp highlight edge
+      px(mx + 13, my + 2, 4, 6, '#ebe0c2');
+      px(mx + 13, my + 3, 2, 4, '#2b1d13');
+      px(mx + 2, my + 1, 9, 2, '#4c2f1d'); // dark coffee meniscus
+      // Silky rising multi-pixel steam curls
+      for (let s = 0; s < 3; s++) {
+        const sy = ((frame * 0.32 + s * 9) % 24);
+        const sx = mx + 3 + s * 3 + Math.round(Math.sin(sy * 0.42 + s) * 2);
+        const alpha = (1 - sy / 24) * 0.62;
+        ctx.fillStyle = `rgba(242, 232, 206, ${alpha.toFixed(2)})`;
+        ctx.fillRect(sx, Math.floor(my - 3 - sy), 2, 2);
+      }
+    }
+
+    if (equipped.has('cat')) {
+      const kx = 414, ky = 156;
+      // Sleek curled-up ginger tabby cat
+      pxPoly([[kx, ky + 14], [kx + 4, ky + 6], [kx + 24, ky + 5], [kx + 30, ky + 13], [kx + 28, ky + 18], [kx + 2, ky + 18]], '#b86e34');
+      pxPoly([[kx + 4, ky + 14], [kx + 8, ky + 7], [kx + 24, ky + 7], [kx + 26, ky + 14]], '#e09955');
+      // Tabby dorsal stripes
+      px(kx + 11, ky + 6, 3, 5, '#7a421e');
+      px(kx + 17, ky + 6, 3, 6, '#7a421e');
+      // Sculpted head & crisp pointed ears
+      pxPoly([[kx - 6, ky + 4], [kx + 6, ky + 2], [kx + 10, ky + 11], [kx + 6, ky + 16], [kx - 4, ky + 16]], '#e09955');
+      pxPoly([[kx - 5, ky + 4], [kx - 3, ky - 2], [kx + 0, ky + 3]], '#b86e34');
+      pxPoly([[kx + 2, ky + 3], [kx + 6, ky - 2], [kx + 8, ky + 4]], '#e09955');
+      // Lamp rim highlight on back/ear
+      px(kx + 6, ky + 5, 16, 1, '#ffd494');
+      // Closed sleepy eyes
+      px(kx - 2, ky + 9, 3, 1, '#2b1b11');
+      px(kx + 4, ky + 9, 3, 1, '#2b1b11');
+      // Gentle flicking tail
+      const ty = Math.round(Math.sin(frame * 0.065) * 2);
+      drawPixelLine(ctx, kx + 28, ky + 14, kx + 35, ky + 10 + ty, '#b86e34', 3);
+      if (frame % 110 < 55) {
+        ctx.fillStyle = '#ebe0c2';
+        ctx.font = '8px monospace';
+        ctx.fillText('z', kx - 8, ky - 4 - Math.floor((frame % 55) / 10));
+      }
+    }
+
+    // 8. Sleek Articulated Brass/Charcoal Architect Lamp (Right)
+    const armCol = hasLampUpgrade ? '#b88e4a' : '#353c32';
+    const armLit = hasLampUpgrade ? '#ecc376' : '#5e6858';
+    px(374, 168, 28, 6, '#1a1e18');
+    px(376, 167, 24, 2, armLit);
+    // Double-jointed architect arm
+    drawPixelLine(ctx, 392, 168, 398, 132, armCol, 3);
+    drawPixelLine(ctx, 398, 132, 368, 108, armCol, 3);
+    drawPixelLine(ctx, 397, 132, 367, 108, armLit, 1);
+    px(396, 130, 5, 5, '#1b1f19'); // elbow joint
+    // Conical metal shade
+    pxPoly([
+      [350, 114], [374, 114],
+      [368, 104], [356, 104]
+    ], hasLampUpgrade ? '#b0823c' : '#262c24');
+    pxPoly([
+      [352, 114], [372, 114],
+      [367, 106], [357, 106]
+    ], hasLampUpgrade ? '#d9a44c' : '#384035');
+    // Glowing amber bulb bar
+    px(352, 113, 20, 3, '#ffe7a6');
+
+    // 9. Desk Edge Lamp Cast Shadow & Highlight
+    px(330, 172, 66, 2, 'rgba(255, 206, 112, 0.55)');
+
+    // 10. Celebration Confetti Particles
+    if (celebrationTimer > 0) {
+      if (confetti.length === 0) spawnConfetti();
+      celebrationTimer -= 1;
+      confetti.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.065;
+        px(p.x, p.y, 3, 3, p.c);
+      });
+      if (celebrationTimer === 0) confetti.length = 0;
+    }
+
+    requestAnimationFrame(renderScene);
+  }
+
+  // ─── MODALS & EVENTS ──────────────────────────────────────────────
+  function openModal(id) {
+    document.getElementById(id).classList.add('open');
+  }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+  document.querySelectorAll('[data-close]').forEach(b => {
+    b.addEventListener('click', () => closeModal(b.dataset.close));
+  });
+  document.querySelectorAll('.modal-backdrop').forEach(bd => {
+    bd.addEventListener('click', (e) => {
+      if (e.target === bd) bd.classList.remove('open');
+    });
+  });
+
+  function openDumpModal() {
+    openModal('dumpModal');
+    const inp = document.getElementById('dumpInput');
+    inp.value = '';
+    selectedDumpCat = 'auto';
+    document.querySelectorAll('#dumpModal .cat-pill').forEach(p => {
+      p.classList.toggle('active', p.dataset.cat === 'auto');
+    });
+    updateDumpHint();
+    setTimeout(() => inp.focus(), 40);
+  }
+
+  function submitDump() {
+    const inp = document.getElementById('dumpInput');
+    const text = inp.value.trim();
+    if (!text) return;
+    const cat = selectedDumpCat === 'auto' ? detectCategory(text) : selectedDumpCat;
+    state.cards.unshift({
+      id: 'c_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      text,
+      cat,
+      done: false,
+      archived: false,
+      ts: Date.now()
+    });
+    saveState();
+    renderHangingCards();
+    closeModal('dumpModal');
+    glanceUpTimer = 140;
+    showToast(I18N[state.lang].savedToast);
+  }
+
+  function openReviewModal(filter = 'active') {
+    reviewFilter = filter;
+    document.getElementById('fltActive').classList.toggle('active', filter === 'active');
+    document.getElementById('fltArchived').classList.toggle('active', filter === 'archived');
+    renderReviewList();
+    openModal('reviewModal');
+  }
+
+  // Wire controls
+  document.getElementById('openDumpBtn').addEventListener('click', openDumpModal);
+  document.getElementById('saveDumpBtn').addEventListener('click', submitDump);
+  document.getElementById('dumpInput').addEventListener('input', updateDumpHint);
+  document.getElementById('dumpInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitDump();
+    }
+  });
+  document.querySelectorAll('#dumpModal .cat-pill').forEach(b => {
+    b.addEventListener('click', () => {
+      selectedDumpCat = b.dataset.cat;
+      document.querySelectorAll('#dumpModal .cat-pill').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      updateDumpHint();
+    });
+  });
+
+  document.getElementById('reviewBtn').addEventListener('click', () => openReviewModal('active'));
+  document.getElementById('fltActive').addEventListener('click', () => openReviewModal('active'));
+  document.getElementById('fltArchived').addEventListener('click', () => openReviewModal('archived'));
+  document.getElementById('copyAllBtn').addEventListener('click', () => {
+    const items = state.cards.filter(c => !c.archived);
+    const txt = items.map(c => `[${catLabel(c.cat)}] ${c.done ? '✓ ' : ''}${c.text}`).join('\n');
+    if (txt) {
+      navigator.clipboard?.writeText(txt);
+      showToast(I18N[state.lang].copiedToast);
+    }
+  });
+  document.getElementById('clearDoneBtn').addEventListener('click', () => {
+    state.cards.forEach(c => { if (c.done) c.archived = true; });
+    saveState();
+    renderHangingCards();
+    renderReviewList();
+  });
+
+  document.getElementById('shelfTray').addEventListener('click', () => { renderShop(); openModal('shopModal'); });
+  document.getElementById('shelfHint').addEventListener('click', () => { renderShop(); openModal('shopModal'); });
+
+  document.getElementById('startPauseBtn').addEventListener('click', () => {
+    if (timerStatus === 'running') pauseTimer();
+    else {
+      if (!isElectron && 'Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+      startTimer();
+    }
+  });
+  document.getElementById('resetBtn').addEventListener('click', resetTimer);
+
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      state.presetMin = Number(b.dataset.min);
+      saveState();
+      resetTimer();
+    });
+  });
+
+  document.querySelectorAll('.mood-dot').forEach(b => {
+    b.addEventListener('click', () => {
+      state.mood = b.dataset.mood;
+      saveState();
+      updateUI();
+    });
+  });
+
+  document.querySelectorAll('.audio-btn').forEach(b => {
+    b.addEventListener('click', () => playAmbient(b.dataset.sound));
+  });
+  document.getElementById('volSlider').addEventListener('input', (e) => {
+    state.volume = Number(e.target.value);
+    if (masterGain) masterGain.gain.value = state.volume;
+    saveState();
+  });
+
+  document.getElementById('langBtn').addEventListener('click', () => {
+    state.lang = state.lang === 'fa' ? 'en' : 'fa';
+    saveState();
+    updateUI();
+  });
+
+  // Electron Window Controls
+  document.getElementById('pinBtn').addEventListener('click', async () => {
+    if (isElectron) {
+      isPinned = await window.roomieAPI.togglePin();
+      document.getElementById('pinBtn').classList.toggle('active', isPinned);
+      updateTimerUI();
+    } else {
+      isPinned = !isPinned;
+      document.getElementById('pinBtn').classList.toggle('active', isPinned);
+      updateTimerUI();
+      showToast(I18N[state.lang].pinBrowserNote);
+    }
+  });
+  document.getElementById('miniBtn').addEventListener('click', async () => {
+    if (isElectron) {
+      const res = await window.roomieAPI.toggleMini();
+      isMini = res.mini;
+      isPinned = res.pinned;
+      document.getElementById('miniBtn').classList.toggle('active', isMini);
+      document.getElementById('pinBtn').classList.toggle('active', isPinned);
+      updateTimerUI();
+    } else {
+      showToast(I18N[state.lang].pinBrowserNote);
+    }
+  });
+  document.getElementById('minBtn').addEventListener('click', () => { if (isElectron) window.roomieAPI.minimize(); });
+  document.getElementById('maxBtn').addEventListener('click', () => { if (isElectron) window.roomieAPI.toggleMaximize(); });
+  document.getElementById('closeBtn').addEventListener('click', () => { if (isElectron) window.roomieAPI.close(); });
+
+  // Global Hotkeys: Space / Ctrl+D for instant Brain Dump, Esc closes modals
+  window.addEventListener('keydown', (e) => {
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    const typing = tag === 'input' || tag === 'textarea';
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+      e.preventDefault();
+      openDumpModal();
+      return;
+    }
+    if (e.code === 'Space' && !typing && !document.querySelector('.modal-backdrop.open')) {
+      e.preventDefault();
+      openDumpModal();
+    }
+  });
+
+  window.addEventListener('resize', () => renderHangingCards());
+
+  // ─── BOOT ─────────────────────────────────────────────────────────
+  (async function init() {
+    buildEnergyBar();
+    await loadState();
+    updateUI();
+    drawGauge();
+    renderScene();
+  })();
+})();
+</script>
+</body>
+</html>
